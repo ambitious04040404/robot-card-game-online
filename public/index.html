@@ -1779,6 +1779,55 @@
     #topbar .pill,#topbar .icon-btn{padding:2px 5px}
     .discard-all-btn{font-size:11px;padding:1px 9px}
   }
+
+  /* ---------- landscape overflow guard (measured 844x390 / 667x375 / 740x320) ----------
+     1) Card-detail pop: the longest texts (watergun hand detail with
+        charge, battery market detail) made the pop taller than the
+        board, so the use/pick + back buttons sat below the frame's
+        bottom edge, only their top sliver showing. The frame is now
+        a flex column: header and buttons always stay inside, only
+        the card+notes row scrolls if it must.
+     2) Fighter chips: with equipment + unequipped + pending + sealed
+        chips on both sides, the robot band grew to its 42% cap, the
+        chips still clipped inside the panel (unequipped equip
+        buttons unreachable), and the hand row was squeezed to
+        ~26px-wide cards at 667px. Chips now drop their stat badges
+        on phone boards (name + state only; badges live in the card
+        detail / field list, totals in the stats line), the chip
+        area caps and scrolls inside the panel, and the band cap
+        drops to 38% so supply and hand keep their size.
+     3) A long hand-foot badge (watergun with charge) wrapped taller
+        than a dense hand card and covered it; cap the foot. */
+  #modal.detail-modal{display:flex;flex-direction:column;overflow:hidden}
+  #modal.detail-modal .modal-head{flex:none}
+  #modal.detail-modal .detail-head{flex:1 1 auto;min-height:0;
+    overflow-y:auto;align-items:flex-start;overscroll-behavior:contain}
+  #modal.detail-modal .mbtns{flex:none}
+  #arena{max-height:38%}
+  .fighter-main{min-height:0}
+  .fighter .chips{overflow-y:auto;overscroll-behavior:contain;
+    scrollbar-width:thin;padding-right:2px}
+  @media (orientation:landscape) and (max-height:520px),
+         (orientation:portrait) and (max-width:520px){
+    .fighter .chips{max-height:52px}
+    .fighter .chip .stat-badge{display:none}
+    /* actionable unequipped chips first, so the equip button is
+       visible without scrolling the chip area; the charge banner
+       duplicates the name-row badge, so it gives its row back */
+    .fighter .chips button.chip{order:-1}
+    .fighter-sub .charge-banner{display:none}
+    .hand-foot{max-height:65%;overflow:hidden}
+  }
+  /* online only: keep the pick-count pill whole; the net-status
+     pill (room / turn) is the one that ellipsizes on a phone, and
+     on a narrow board (<=760px, incl. rotated portrait) it hides
+     entirely -- the turn is already in the hand label, and at
+     667px it pushed the menu button off the right edge */
+  #topbar .supply-pill{flex:none}
+  @media (orientation:landscape) and (max-width:760px),
+         (orientation:portrait) and (max-height:760px){
+    #topbar #net-status{display:none}
+  }
 </style>
 </head>
 <body>
@@ -1859,7 +1908,7 @@ var DEFS = {
   heal:    {grp:"item", name:"ガムテープ修理",   kind:"card", cls:"sup", desc:"HPを2回復＋1ドロー", cost:1},
   cannon:  {grp:"action", name:"ビーム",     kind:"card", cls:"atk", desc:"3ダメージ。やる気・攻撃力装備のプラスも乗る", cost:1},
   jet:     {grp:"action", name:"ジェットヒコーキ", kind:"card", cls:"atk", desc:"2ダメージ＋1ドロー（やる気・攻撃力装備のプラスも乗る。ガードされても1ドローする）", cost:1},
-  watergun:{grp:"action", name:"水鉄砲",     kind:"card", cls:"atk", desc:"2ダメージ。相手の手札をランダムで1枚か、横向きカード1枚を選んで、裏向きにして次のターン使えなくする。（やる気・攻撃力装備のプラスも乗る。ガードされても裏向きは入る。未装着パーツは対象外。裏向きのカードは次の相手ターン使えず、ガードにもガラクタ投げの弾にもできず、そのターン終了で手札に戻る）", cost:1},
+  watergun:{grp:"action", name:"水鉄砲",     kind:"card", cls:"atk", desc:"2ダメージ。相手の手札をランダムで1枚か、横向きカード1枚を選んで、裏向きにして次の相手ターン使えなくする。（やる気・攻撃力装備のプラスも乗る。ガードされても裏向きは入る。未装着パーツは対象外。裏向きのカードは次の相手ターン使えず、ガードにもガラクタ投げの弾にもできず、そのターン終了で手札に戻る）", cost:1},
   fridge:  {grp:"guard", name:"冷蔵庫シールド",   kind:"card", cls:"def", desc:"反応：受けるダメージを2軽減", shield:2, cost:1},
   reflect: {grp:"guard", name:"トランポリンシールド", kind:"card", cls:"def", desc:"反応：受けるダメージを1軽減し、攻撃してきた相手に1ダメージ（トランポリンのダメージは軽減できない）", shield:1, reflect:1, cost:1},
   magichand:{grp:"guard", name:"マジックハンドシールド", kind:"card", cls:"def", desc:"反応（エネルギー0）：受けるダメージを1軽減し、守った攻撃カードを相手の捨て札から盗んで自分の手札に入れる（ガラクタ投げは盗めない。そのアタックで倒れても、盗んだカードはデッキに残る）", shield:1, steal:1, cost:1},
@@ -2540,7 +2589,7 @@ function handIdx(){ /* whose hand is shown at the bottom; robots stay left/right
   if(G.mode==="online") return NET.idx;
   return G.turn;
 }
-function log(msg){G.log.push(msg);if(G.log.length>300)G.log.shift();}
+function log(msg){if(!G)return;G.log.push(msg);if(G.log.length>300)G.log.shift();}
 
 /* ================= match / battle setup ================= */
 function startMatch(mode){
@@ -2725,6 +2774,7 @@ function shieldChoice(defIdx,raw,label,attackId){
     "<p>"+esc(label)+"："+raw+"ダメージが来るよ。シールドを使う？（エネルギー消費なし。常時軽減"+redBonus(p)+"は自動で入る）</p>",btns);
 }
 function dealDamage(attIdx,defIdx,raw,label,allowShield,attackId){
+  var gameAtDamage=G;
   if(raw<=0){
     se("miss");fxNum(defIdx,"0","zero");
     fxResult(defIdx,"空振り！0ダメージ","miss");
@@ -2751,7 +2801,7 @@ function dealDamage(attIdx,defIdx,raw,label,allowShield,attackId){
     }
     var dmg=Math.max(0,raw-red);
     var reduced=raw-dmg; /* actual reduction shown to the player */
-    def.hp-=dmg;G.lastHit=defIdx;
+    def.hp-=dmg;gameAtDamage.lastHit=defIdx;
     log(label+" → "+def.name+"に"+dmg+"ダメージ"
       +(reduced>0?"（"+raw+"−"+reduced+"軽減）":"")
       +"（HP "+Math.max(0,def.hp)+"/"+maxHp(def)+"）");
@@ -2786,7 +2836,7 @@ function dealDamage(attIdx,defIdx,raw,label,allowShield,attackId){
          自分が倒れてもトランポリンのダメージは入るので相打ちもあり得る） */
       return wait.then(function(){
         var att=G.players[attIdx];
-        att.hp-=DEFS[sh.id].reflect;G.lastHit=attIdx;
+        att.hp-=DEFS[sh.id].reflect;gameAtDamage.lastHit=attIdx;
         se("reflect");fxNum(attIdx,"-"+DEFS[sh.id].reflect);
         fxPop(attIdx,"トランポリン！ "+DEFS[sh.id].reflect+"ダメージ");
         log(def.name+"のトランポリン！ "+att.name+"に"+DEFS[sh.id].reflect+"ダメージ（軽減不可・HP "
@@ -2824,6 +2874,7 @@ function dealDamage(attIdx,defIdx,raw,label,allowShield,attackId){
   });
 }
 function checkBattleEnd(){
+  if(!G)return true; /* 退出後に遅れて届いた行動の後始末では何もしない */
   if(G.battleOver)return true;
   var a=G.players[0],b=G.players[1];
   if(a.hp>0&&b.hp>0)return false;
@@ -3118,7 +3169,7 @@ function chooseSealTarget(playerIdx){
     return Promise.resolve({pool:"hand",index:Math.floor(Math.random()*opp.hand.length)});
   if(!opp.hand.length)return pickPending();
   return netChoice(playerIdx,"水鉄砲！ どっちを裏向きにする？",
-    "<p>"+esc(opp.name)+"の手札をランダムで1枚か、横向きカード1枚を選んで、裏向きにして次のターン使えなくするよ（ガードもガラクタ投げの弾も不可。そのターン終了で手札に戻る）。未装着パーツは対象外。</p>"
+    "<p>"+esc(opp.name)+"の手札をランダムで1枚か、横向きカード1枚を選んで、裏向きにして次の相手ターン使えなくするよ（ガードもガラクタ投げの弾も不可。そのターン終了で手札に戻る）。未装着パーツは対象外。</p>"
     +"<p>横向きカード："+opp.pending.map(function(id){return esc(DEFS[id].name);}).join("・")+"</p>",
     [{label:"手札をランダムで1枚（"+opp.hand.length+"枚から）",value:"hand",cls:"primary",icon:"watergun"},
      {label:"横向きカードを選ぶ（"+opp.pending.length+"枚から好きな1枚）",value:"pending",cls:"warn",icon:"watergun"}])
@@ -3128,6 +3179,7 @@ function chooseSealTarget(playerIdx){
     });
 }
 function useCardLocal(playerIdx,handIdx){
+  var gameAtUse=G;
   var p=G.players[playerIdx],opp=G.players[1-playerIdx];
   var id=p.hand[handIdx],def=DEFS[id];
   if(playerIdx===0&&!tutAllow("use",id))return Promise.resolve(false);
@@ -3136,7 +3188,7 @@ function useCardLocal(playerIdx,handIdx){
   var cost=useCost(id);
   if(G.energy<cost)return Promise.resolve(false);
   p.hand.splice(handIdx,1);p.discard.push(id);G.energy-=cost;
-  var done=function(){render();checkBattleEnd();return true;};
+  var done=function(){if(G!==gameAtUse)return true;render();checkBattleEnd();return true;};
   switch(id){
     case "punch": {
       var ch=p.charge;
@@ -3173,7 +3225,7 @@ function useCardLocal(playerIdx,handIdx){
       return fxAttack(playerIdx,"boom").then(function(){
         return dealDamage(playerIdx,1-playerIdx,rawBoom,
           "ばくはつ"+(chBoom?"（やる気+"+chBoom+"）":""),true,"boom");}).then(function(){
-        p.hp-=1;G.lastHit=playerIdx;
+        p.hp-=1;gameAtUse.lastHit=playerIdx;
         fxNum(playerIdx,"-1");fxPop(playerIdx,"自分も1ダメージ（軽減不可）");
         log(p.name+"も1ダメージを受けた（軽減不可）");
         render();
@@ -3261,7 +3313,7 @@ function useCardLocal(playerIdx,handIdx){
       var finishTidy=function(discardIdx){
         var discardedId=p.hand.splice(discardIdx,1)[0];
         if(discardedId)p.discard.push(discardedId);
-        G.energy+=1;
+        if(G===gameAtUse)G.energy+=1;
         log(p.name+"は"+(discardedId?DEFS[discardedId].name+"を捨てて":"")+"エネルギー+1（残り"+G.energy+"）");
         fxPop(playerIdx,"整理！ エネルギー+1");
         return done();
@@ -3289,7 +3341,7 @@ function useCardLocal(playerIdx,handIdx){
       log(p.name+"はガラクタ回収！（エネルギー0）");
       se("recycle");render();
       var finishRecycle=function(t){
-        var from=G.players[t.owner].discard;
+        var from=gameAtUse.players[t.owner].discard;
         var at=from.indexOf(t.id);
         if(at>=0)from.splice(at,1);
         p.hand.push(t.id);
@@ -4106,8 +4158,8 @@ function openMarketDetail(i){
       : d.kind==="equip"
         ? '<p>拾うと未装着に置かれる。付けるのにエネルギー '+attachCost(item.id)+' を使って装備する（攻撃・HP・軽減・エネルギーは各1個まで、付け替え可）。</p>'
         : '<p>横向きで置き、次の自分のターンに手札へ入る。</p>')
-    +(item.id==="battery"?'<p>拾うコストは1だけど、付けるエネルギーは2。拾ったターンには付け切れず、次のターンにエネルギー全部を使って付ける形になるよ。付けたターン自体はエネルギーは増えないよ。次の自分のターンから、毎ターンエネルギー3で行動できる。装着したまま次の戦いに入れば、その戦いの最初のターンから+1（先攻なら1+1=2）。エネルギー枠は1個までで、欲張りアームとは付け替えだよ。</p>':"")
-    +(item.id==="extraarm"?'<p>付けるエネルギーは0。付けたターンから、1ターンに2回拾えるようになるよ。ただし拾うたびエネルギーは使うから、エネルギー2のままだと2回拾うと攻撃もドローもできない。強い候補が2種出た時に両方拾うのが使いどころ。エネルギー枠は1個までで、予備バッテリーとは付け替えだよ。</p>':"")
+    +(item.id==="battery"?'<p>拾うコストは1だけど、付けるエネルギーは2。通常は拾ったターンには付け切れず（合計エネルギー3必要）、次のターンにエネルギー全部を使って付ける形になるよ。付けたターン自体はエネルギーは増えないよ。次の自分のターンから、毎ターンエネルギー3で行動できる。装着したまま次の戦いに入れば、その戦いの最初のターンから+1（先攻なら1+1=2）。エネルギー枠は1個までで、欲張りアームとは付け替えだよ。</p>':"")
+    +(item.id==="extraarm"?'<p>付けるエネルギーは0。付けたターンから、1ターンに2回拾えるようになるよ。ただし拾うたびエネルギーは使うから、エネルギー2のままだと2回拾うと攻撃もドローもできない。場に強いカードが2種出た時に両方拾うのが使いどころ。エネルギー枠は1個までで、予備バッテリーとは付け替えだよ。</p>':"")
     +(item.id==="recycle"?'<p>エネルギー0で使えて、自分か相手の捨て札から好きなカード1枚を手札に加えるよ。選んだカードは自分のデッキに残り続ける（ガラクタ回収自体は選べない）。どちらの捨て札にも選べるカードがない時は使えないよ。</p>':"")
     +(reason?'<p class="detail-note">'+esc(reason)+'</p>':""));
   showModalChoice("",body,[
@@ -4129,12 +4181,12 @@ function openBasicDetail(){
   else if(G.picksUsed>=G.pickLimit)reason="このターンはもう拾った（拾えるのはあと0回）";
   else if(G.energy<1)reason="エネルギーが足りない（残り "+G.energy+"）";
   if(basicStockLeft()<=0&&weakInMarket().length>=2)
-    note="基本セットは在庫切れ。候補の0.5同士（別種類2枚）なら拾えるよ。";
+    note="基本セットは在庫切れ。場の0.5同士（別種類2枚）なら拾えるよ。";
   var turnAtOpen=G.turn;
   var body='<div class="detail-head"><span class="detail-icon">'+cardIcon("basic")+'</span>'
     +'<div class="detail-side"><div class="detail-name">基本セット</div>'
     +'<div><span class="cat-tag action">アクション</span> <span class="cat-tag guard">ガード</span> '+statBadges("basic")+'</div>'
-    +'<div class="detail-desc">下の3種から好きな2枚。または基本1枚＋候補の0.5のカード1枚。基本を使わず、候補の0.5同士（別種類2枚）でもOK。どれも合計拾うコスト1・エネルギー1・拾う回数1回分、横向きで次の自分のターンに手札へ。在庫は3セットを2人で共有（今は'+basicStockLeft()+'セット）。基本を使った拾い方で1セット減るよ。0.5同士なら減らないよ。</div></div></div>'
+    +'<div class="detail-desc">下の3種から好きな2枚。または基本1枚＋場の0.5のカード1枚。基本を使わず、場の0.5同士（別種類2枚）でもOK。どれも合計拾うコスト1・エネルギー1・拾う回数1回分、横向きで次の自分のターンに手札へ。在庫は3セットを2人で共有（今は'+basicStockLeft()+'セット）。基本を使った拾い方で1セット減るよ。0.5同士なら減らないよ。</div></div></div>'
     +'<div class="detail-rows">'+BASIC.map(function(id){
         var d=DEFS[id];
         return '<div class="row cat-'+d.grp+'">'+cardIcon(id)
@@ -4179,7 +4231,7 @@ function openHandDetail(handIndex){
         +(id==="roulette"?(atkBonus(p)+p.charge)+"〜"+(4+atkBonus(p)+p.charge)
           :(((id==="punch"||id==="jet"||id==="watergun")?2:(id==="cannon"||id==="boom")?3:1)+atkBonus(p)+p.charge))+'ダメージ'
         +((id==="paper"||id==="jet")?"＋1ドロー":"")
-        +(id==="watergun"?"。相手の手札をランダムで1枚か、横向きカード1枚を選んで、裏向きにして次のターン使えなくする":"")
+        +(id==="watergun"?"。相手の手札をランダムで1枚か、横向きカード1枚を選んで、裏向きにして次の相手ターン使えなくする":"")
         +(id==="boom"?"、自分は1ダメージ（プラスは乗らない）":"")+'になるよ'
         +(p.charge?"（やる気は消費される）":"")+'。</p>' : "")
     +(id==="cheer"?'<p>使うとエネルギー1を払って+2されるので、残りエネルギーは今より1増えるよ。</p>':"")
@@ -4196,8 +4248,9 @@ function openHandDetail(handIndex){
     if(v!=="use"||!G||G.busy||G.turn!==me||!isHumanTurn())return;
     if(G.players[me].hand[handIndex]!==id)return;
     G.busy=true;
+    var gameAtAct=G;
     var act=G.weakMode?weakPunch(me,handIndex):useCard(me,handIndex);
-    act.then(function(){G.busy=false;render();maybeAutoEnd();});
+    act.then(function(){if(G!==gameAtAct)return;G.busy=false;render();maybeAutoEnd();});
   });
 }
 function openBasicPicker(preselectWeakId,onBack){
@@ -4239,7 +4292,7 @@ function openBasicPicker(preselectWeakId,onBack){
           +(count?" ×"+count:"")+'</span>'+catTag(id)+'</div>'+statBadges(id)+'<div class="pd">'+esc(shortDesc)+'</div></button>';
       }).join("")+"</div>"
       +(weakItems.length
-        ? '<div class="rule-h">候補の0.5のカード（基本1枚と、または0.5同士で）</div>'
+        ? '<div class="rule-h">場に出ている0.5のカード（基本1枚と、または0.5同士で）</div>'
           +'<div class="pick-grid weak-grid" style="grid-template-columns:repeat('+weakItems.length+',minmax(0,1fr))">'
           +weakItems.map(function(it){
             var d=DEFS[it.id];
@@ -4304,14 +4357,16 @@ function showInfo(title,html,cls,viewer){
   document.getElementById("info-back").onclick=close;
 }
 var RULES_HTML =
-  '<div class="rule-h">カードの分類（4つ）</div><ul>'
-  +'<li><span class="cat-tag action">アクション</span> ロボパンチ・ねじ巻き（やる気+1）・充電（やる気+2）・紙ヒコーキ・ばくはつ・ポンコツルーレット（0〜4ダメージ、各1/5）・ビーム・ジェットヒコーキ（2ダメージ＋1ドロー）・水鉄砲（2ダメージ。相手の手札をランダムで1枚か、横向きカード1枚を選んで、裏向きにして次のターン使えなくする）。自分のターンに使って攻撃したりやる気をためたりするカード。「充電」とビーム・ジェットヒコーキ・水鉄砲はアクションだけど拾うコストは1（使うエネルギーは他のカードと同じ1）。紙ヒコーキは1ダメージ＋1ドロー、ビームは3ダメージ、ばくはつは相手に3ダメージ、ポンコツルーレットは0〜4ダメージ、ジェットヒコーキは2ダメージ＋1ドロー（ガードされても1ドロー）、水鉄砲は2ダメージ。相手の手札をランダムで1枚か、横向きカード1枚を選んで、裏向きにして次のターン使えなくする（未装着パーツは除く。ガードされても裏向きは入る。裏向きのカードは次の相手ターン使えず、ガードにもガラクタ投げの弾にもできず、そのターン終了で手札に戻る）。装備・やる気などのパンプは、全部の攻撃に乗る（やる気は消費される。ばくはつの自分への1ダメージには乗らない）。</li>'
+  '<p>はじめてなら、まずチュートリアルがおすすめ。ここは対戦中の確認用だよ。</p>'
+  +'<div class="rule-h">カードの分類（4つ）</div><ul>'
+  +'<li><span class="cat-tag action">アクション</span> ロボパンチ・ねじ巻き（やる気+1）・充電（やる気+2）・紙ヒコーキ・ばくはつ・ポンコツルーレット（0〜4ダメージ、各1/5）・ビーム・ジェットヒコーキ（2ダメージ＋1ドロー）・水鉄砲（2ダメージ。相手の手札をランダムで1枚か、横向きカード1枚を選んで、裏向きにして次の相手ターン使えなくする）。自分のターンに使って攻撃したりやる気をためたりするカード。「充電」とビーム・ジェットヒコーキ・水鉄砲はアクションだけど拾うコストは1（使うエネルギーは他のカードと同じ1）。紙ヒコーキは1ダメージ＋1ドロー、ビームは3ダメージ、ばくはつは相手に3ダメージ、ポンコツルーレットは0〜4ダメージ、ジェットヒコーキは2ダメージ＋1ドロー（ガードされても1ドロー）、水鉄砲は2ダメージ。相手の手札をランダムで1枚か、横向きカード1枚を選んで、裏向きにして次の相手ターン使えなくする（未装着パーツは除く。ガードされても裏向きは入る。裏向きのカードは次の相手ターン使えず、ガードにもガラクタ投げの弾にもできず、そのターン終了で手札に戻る）。攻撃力装備・やる気のプラスは、全部の攻撃に乗る（やる気は消費される。ばくはつの自分への1ダメージには乗らない）。</li>'
   +'<li><span class="cat-tag guard">ガード</span> なべぶたシールド・冷蔵庫シールド・トランポリンシールド（1軽減＋攻撃してきた相手に1ダメージ）・マジックハンドシールド（1軽減＋守った攻撃カードを盗む）・ガラクタシールド（1軽減＋攻撃してきた相手の山札の一番上にガラクタ1枚）。相手の攻撃を見てから反応で使う防御カード。</li>'
   +'<li><span class="cat-tag item">アイテム</span> ガムテープ修理（HP2回復＋1ドロー）・ガラクタ箱（2ドロー＋やる気+1）・ガラクタ整理（2ドローしてから手札1枚を捨て、エネルギー+1）・お買い物袋（拾う回数+1＋やる気+1）・応援（エネルギー+2）・ガラクタ押し付け（相手の山札の一番上に効果なしカード「ガラクタ」を置く）・ガラクタ回収（自分か相手の捨て札から好きなカード1枚を選んで手札に加える）。回復・ドロー・手札入れ替え・拾う回数・エネルギーアップ・押し付け・回収の道具。</li>'
   +'<li><span class="cat-tag parts">パーツ</span> 段ボールボディ（最大HP+1・付けた時HP1回復）・バネアーム・冷蔵庫ボディ・ロケットパンチ・鋼鉄装甲・予備バッテリー（拾うコスト1・付けるエネルギー2・付いている間、毎ターンエネルギー+1）・欲張りアーム（付けるエネルギー0・付いている間、拾う回数+1）。拾ってから付ける装備。</li></ul>'
   +'<div class="rule-h">勝ち方</div><ul>'
   +'<li>BO3（3戦して先に2勝）。HPは1戦目3 → 2戦目3 → 3戦目4。</li>'
-  +'<li>戦いの合間にHPは全回復。装備とデッキは引き継ぐ。負けた方の未装着装備は散らかって候補の在庫に戻る（対戦画面の「散らかる」ボタンでOFFにもできる）。</li>'
+  +'<li>最初は2人とも、初期デッキ5枚（ロボパンチ2・なべぶたシールド2・ねじ巻き1）から手札2枚。場は基本セット＋全25種からランダムに5種類で、試合ごとに変わる。</li>'
+  +'<li>戦いの合間にHPは全回復。装備とデッキは引き継ぐ。負けた方の未装着装備は散らかって場の在庫に戻る（対戦画面の「散らかる」ボタンでOFFにもできる）。</li>'
   +'<li>1戦目の先攻はランダム。2・3戦目は負けた方が手札3枚で先攻・後攻を選べる（勝った方は2枚）。</li></ul>'
   +'<div class="rule-h">ターン</div><ul>'
   +'<li>自分のターンではエネルギー2まで行動できる（先攻の最初のターンだけエネルギー1）。予備バッテリーを付けている間は毎ターン+1で通常3（先攻の最初のターンは1+1=2）。ただし付けたターン自体は増えず、次の自分のターンから。残りエネルギーは手札の上の電池マークと「残り○/3」で分かる。</li>'
@@ -4321,17 +4376,17 @@ var RULES_HTML =
   +'<li>手札は残したまま次ターンへ。手札上限なし。山札が切れたら捨て札をシャッフル。</li></ul>'
   +'<div class="rule-h">拾う</div><ul>'
   +'<li>カード左上の数字が拾うコスト。基本セット（常設・在庫3セットを2人で共有）：ロボパンチ・なべぶたシールド・ねじ巻きの3種から好きな2枚（同じカード2枚もOK）で合計拾うコスト1（エネルギー1）。基本を使った拾い方で共有在庫が1セット減る。横向きで置き、次の自分のターンに手札へ。</li>'
-  +'<li>ランダム候補5種（全25種から）を2人で共有。在庫は全種各2（紙ヒコーキ・ばくはつ・ポンコツルーレット・お買い物袋・ガラクタ押し付け・トランポリンシールド・マジックハンドシールド・ガラクタシールド・ジェットヒコーキ・水鉄砲・欲張りアーム・ガラクタ回収も2）。</li>'
-  +'<li>紙ヒコーキ・ばくはつ・ポンコツルーレット・お買い物袋・ガラクタ押し付けは拾うコスト0.5。拾い方は「基本2枚」「基本1枚＋候補に出ている0.5のカード1枚」「0.5のカード同士（別種類2枚）」のどれかで、合計拾うコスト1（エネルギー1・拾う回数1回分）。同じ種類の0.5を2枚は拾えず、0.5のカードだけ単独でも拾えない。基本1枚＋0.5でも基本セットの共有在庫が1セット減る。0.5同士なら基本の在庫は減らない。横向きで次の自分のターンに手札へ。</li>'
+  +'<li>ランダムに5種類（全25種から）を2人で共有。在庫は全種各2。</li>'
+  +'<li>紙ヒコーキ・ばくはつ・ポンコツルーレット・お買い物袋・ガラクタ押し付けは拾うコスト0.5。拾い方は「基本2枚」「基本1枚＋場に出ている0.5のカード1枚」「0.5のカード同士（別種類2枚）」のどれかで、合計拾うコスト1（エネルギー1・拾う回数1回分）。同じ種類の0.5を2枚は拾えず、0.5のカードだけ単独でも拾えない。基本1枚＋0.5でも基本セットの共有在庫が1セット減る。0.5同士なら基本の在庫は減らない。横向きで次の自分のターンに手札へ。</li>'
   +'<li>ばくはつは相手に3＋攻撃力装備＋やる気分のダメージ（シールド・装甲で軽減でき、やる気は消費される）。自分への1ダメージにはプラスが乗らず、相手がシールドで守っても必ず受け、自分のシールド・鋼鉄装甲でも軽減できない。</li>'
-  +'<li>候補から拾ったアクション・ガード・アイテムも横向きで次の自分のターンから。使ったら捨て札に入ってデッキに残る。</li></ul>'
+  +'<li>場から拾ったアクション・ガード・アイテムも横向きで次の自分のターンから。使ったら捨て札に入ってデッキに残る。</li></ul>'
   +'<div class="rule-h parts">パーツ（装備）</div><ul>'
-  +'<li>軽い装備は拾うコスト1＋付けるエネルギー1（欲張りアームだけ付けるエネルギー0で、拾ったそのターンから拾う回数+1）。予備バッテリーは拾うコスト1＋付けるエネルギー2（拾ったターンには付け切れず、次のターンにエネルギー全部を使って付ける）。重い装備は拾うコスト2・付けるエネルギー2（予備バッテリーでエネルギー3の時を除き、それぞれそのターンのエネルギー全部）。</li>'
+  +'<li>軽い装備は拾うコスト1＋付けるエネルギー1（欲張りアームだけ付けるエネルギー0で、拾ったそのターンから拾う回数+1）。予備バッテリーは拾うコスト1＋付けるエネルギー2（通常は拾ったターンには付け切れず、次のターンにエネルギー全部を使って付ける）。重い装備は拾うコスト2・付けるエネルギー2（予備バッテリーでエネルギー3の時を除き、それぞれそのターンのエネルギー全部）。</li>'
   +'<li>攻撃・HP・軽減・エネルギーは各1個まで。付け替えで上位に更新できる。エネルギー枠は予備バッテリーと欲張りアームのどちらか1個まで。予備バッテリーは付けるエネルギー2で、付いている間、毎ターンエネルギー+1する（通常2→3）。付けたターン自体は増えず、次の自分のターンから。装着したまま次の戦いに入った場合は、その戦いの最初のターンから+1（先攻なら1+1=2、後攻なら3）。欲張りアームは付けるエネルギー0で、付いている間、拾う回数+1する（通常1回→2回）。付けたターンから効く。アームからバッテリーへ付け替えると、そのターンの拾える回数は1回分減る。</li>'
-  +'<li>HP装備は付けた瞬間に差分だけ回復。段ボールボディは最大HP+1で、付けた時HP1回復する。冷蔵庫ボディは最大HP+2で、付けた時HP2回復する。HP枠は1個までで段ボールボディと冷蔵庫ボディは同時には付けられず、付け替えでは差分だけ回復する（段ボール→冷蔵庫はHP1回復）。現在HPが最大HPを超えることはなく、最大HP6になるのは基礎HP4の第3戦で冷蔵庫ボディを付けた時だけ。装備・やる気などのパンプは、全部の攻撃に乗る（ガラクタ投げ含む。ばくはつの自分への1ダメージには乗らない）。</li>'
+  +'<li>HP装備は付けた瞬間に差分だけ回復。段ボールボディは最大HP+1で、付けた時HP1回復する。冷蔵庫ボディは最大HP+2で、付けた時HP2回復する。HP枠は1個までで段ボールボディと冷蔵庫ボディは同時には付けられず、付け替えでは差分だけ回復する（段ボール→冷蔵庫はHP1回復）。現在HPが最大HPを超えることはなく、最大HP6になるのは基礎HP4の第3戦で冷蔵庫ボディを付けた時だけ。攻撃力装備・やる気のプラスは、全部の攻撃に乗る（ガラクタ投げ含む。ばくはつの自分への1ダメージには乗らない）。</li>'
   +'<li>シールドは相手の攻撃を見てから反応で1枚まで（エネルギー消費なし）。常時軽減と重なる。トランポリンシールドは1軽減に加えて、攻撃してきた相手に1ダメージを跳ね返す（トランポリンのダメージはシールド・装甲で軽減できず、自分が倒れても入るので相打ちもあり得る）。マジックハンドシールドは1軽減に加えて、守った攻撃カードを相手の捨て札から盗んで自分の手札に入れる（ガラクタ投げは盗めない。そのアタックで倒れても、盗んだカードはデッキに残って次の戦いで使える）。ガラクタシールドは1軽減に加えて、攻撃してきた相手の山札の一番上に効果なしカード「ガラクタ」1枚を置く（そのアタックで倒れても置かれ、相手のデッキに残り続ける）。水鉄砲は相手の手札をランダムで1枚か、横向きカード1枚を選んで裏向きにし（未装着パーツは除く）、裏向きのカードは次の相手ターン使えず、ガードにもガラクタ投げの弾にもできず、そのターン終了で手札に戻る。ガラクタ押し付けで置かれた「ガラクタ」は効果なしで、引いても手札に残るだけ（ガラクタ投げの弾にはできる）。捨てても次の戦いでもデッキに残り続ける。</li>'
-  +'<li>やる気（ねじ巻き+1・充電カード+2・ガラクタ箱+1・お買い物袋+1）は次の攻撃に合計分を足す。攻撃しなければターンをまたいで残り、重ねがけもできる。攻撃で使うとやる気は0に戻る。やる気がある間はロボットの下に「やる気！ 次の攻撃+N」と出る。</li>'
-  +'<li>ばくはつなどで両者同時に倒れたら引き分けで同じ戦いをやり直し。</li></ul>';
+  +'<li>やる気（ねじ巻き+1・充電カード+2・ガラクタ箱+1・お買い物袋+1）は次の攻撃に合計分を足す。攻撃しなければターンをまたいで残り、重ねがけもできる。攻撃で使うとやる気は0に戻る。やる気は攻撃専用で、ガード・装甲の軽減には乗らない（守りは強くならない）。やる気がある間はロボットの下に「やる気！ 次の攻撃+N」と出る。</li>'
+  +'<li>ばくはつなどで両者同時に倒れたら引き分けで同じ戦いをやり直し（未装着パーツは散らからない）。</li></ul>';
 /* every card currently in play: market candidates with stock, plus each
    player's equipped / unequipped / sideways (pending) cards and their
    discard pile (使い終わったカード, public). Hand and deck contents
@@ -4348,7 +4403,7 @@ function fieldHTML(){
       +'<span class="cmeta">'+esc(meta)+'</span>'
       +'<span class="cdesc">'+esc(d.desc)+'</span></span></div>';
   }
-  var h='<div class="rule-h">拾える候補</div><div class="clist">'
+  var h='<div class="rule-h">拾えるカード（基本セット＋ランダムに5種類）</div><div class="clist">'
     +'<div class="row basic'+(basicStockLeft()<=0?" soldout":"")+'">'
     +cardIcon("basic")
     +'<span class="row-main"><b class="name-row"><span class="pick-cost">1</span>'
@@ -4393,7 +4448,7 @@ function cardsHTML(){
   function where(id){
     if(BASIC.indexOf(id)>=0)return "基本セット";
     if(id==="garakuta")return "押し付け専用";
-    return "ランダム候補";
+    return "ランダムに5種類";
   }
   function pickCost(id){
     if(BASIC.indexOf(id)>=0)return "0.5";
@@ -4419,14 +4474,14 @@ function cardsHTML(){
       +'<div class="gdesc">'+esc(d.desc)+'</div></div>';
   }
   var notes={
-    action:"自分のターンにエネルギー1で使う。「充電」（やる気+2）とビーム・ジェットヒコーキ（2ダメージ＋1ドロー。ガードされても1ドロー）・水鉄砲（2ダメージ。相手の手札をランダムで1枚か、横向きカード1枚を選んで、裏向きにして次のターン使えなくする。未装着パーツは除く。ガードされても裏向きは入り、裏向きのカードは次の相手ターン使えずガードもガラクタ投げの弾も不可、そのターン終了で手札に戻る）は拾うコスト1、紙ヒコーキ・ばくはつ・ポンコツルーレットは拾うコスト0.5（基本1枚か別の0.5カード1枚と合わせて合計拾うコスト1。同じ種類の0.5同士はダメ）。ばくはつは相手3ダメージ（シールド可）・自分1ダメージ（軽減不可）。攻撃カード全部（紙ヒコーキ・ビーム・ジェットヒコーキ・水鉄砲・ばくはつの相手へのダメージ・ポンコツルーレット含む）にはやる気・攻撃力装備のプラスも乗る（やる気は消費され、ばくはつの自分への1ダメージには乗らない）。",
+    action:"自分のターンにエネルギー1で使う。「充電」（やる気+2）とビーム・ジェットヒコーキ（2ダメージ＋1ドロー。ガードされても1ドロー）・水鉄砲（2ダメージ。相手の手札をランダムで1枚か、横向きカード1枚を選んで、裏向きにして次の相手ターン使えなくする。未装着パーツは除く。ガードされても裏向きは入り、裏向きのカードは次の相手ターン使えずガードもガラクタ投げの弾も不可、そのターン終了で手札に戻る）は拾うコスト1、紙ヒコーキ・ばくはつ・ポンコツルーレットは拾うコスト0.5（基本1枚か別の0.5カード1枚と合わせて合計拾うコスト1。同じ種類の0.5同士はダメ）。ばくはつは相手3ダメージ（シールド可）・自分1ダメージ（軽減不可）。攻撃カード全部（紙ヒコーキ・ビーム・ジェットヒコーキ・水鉄砲・ばくはつの相手へのダメージ・ポンコツルーレット含む）にはやる気・攻撃力装備のプラスも乗る（やる気は消費され、ばくはつの自分への1ダメージには乗らない）。",
     guard:"相手の攻撃への反応専用。1回の攻撃に1枚まで、エネルギー消費なし。トランポリンシールドは拾うコスト1で、1軽減＋攻撃してきた相手に1ダメージ（トランポリンのダメージは軽減できない）。マジックハンドシールドも拾うコスト1で、1軽減＋守った攻撃カードを相手の捨て札から盗んで自分の手札に入れる（ガラクタ投げは盗めない。そのアタックで倒れてもデッキに残る）。ガラクタシールドも拾うコスト1で、1軽減＋攻撃してきた相手の山札の一番上に効果なしカード「ガラクタ」1枚を置く（そのアタックで倒れても置かれ、相手のデッキに残り続ける）。",
-    item:"候補から拾って横向き、次の自分のターンから使える（基本はエネルギー1）。お買い物袋とガラクタ押し付けは拾うコスト0.5（基本1枚か別の0.5カード1枚と合わせて合計拾うコスト1。同じ種類の0.5同士はダメ）で、エネルギー0で使える。お買い物袋は拾う回数+1＋やる気+1、ガラクタ押し付けは相手の山札の一番上に効果なしカード「ガラクタ」1枚を置く（ガラクタは引いても手札に残るだけで、ガラクタ投げの弾にはできる。BO3を通して相手のデッキに残る）。ガラクタ回収は拾うコスト1でエネルギー0で使え、自分か相手の捨て札から好きなカード1枚を選んで手札に加える（ガラクタ回収自体は選べず、選んだカードは自分のデッキに残り続ける。回収先がなければ使えない）。応援はエネルギー1で使ってそのターンエネルギー+2（実質もう1行動できる）。ガラクタ整理はエネルギー1で使って2ドローし、引いた後の手札から1枚捨てたらそのターンエネルギー+1（実質エネルギー±0）。",
-    parts:"候補から拾って未装着に置き、付けるエネルギーを使って装備する。攻撃・HP・軽減・エネルギーは各1個まで。段ボールボディは最大HP+1で、付けた時HP1回復する。エネルギー枠は予備バッテリーと欲張りアームのどちらか1個まで。予備バッテリーは拾うコスト1・付けるエネルギー2で、付いている間、毎ターンエネルギー+1（通常2→3。付けたターン自体は増えず、次の自分のターンから）。欲張りアームは付けるエネルギー0で、付いている間、拾う回数+1（通常1回→2回。付けたターンから。拾うたびエネルギーは使う）。"
+    item:"場から拾って横向き、次の自分のターンから使える（基本はエネルギー1）。お買い物袋とガラクタ押し付けは拾うコスト0.5（基本1枚か別の0.5カード1枚と合わせて合計拾うコスト1。同じ種類の0.5同士はダメ）で、エネルギー0で使える。お買い物袋は拾う回数+1＋やる気+1、ガラクタ押し付けは相手の山札の一番上に効果なしカード「ガラクタ」1枚を置く（ガラクタは引いても手札に残るだけで、ガラクタ投げの弾にはできる。BO3を通して相手のデッキに残る）。ガラクタ回収は拾うコスト1でエネルギー0で使え、自分か相手の捨て札から好きなカード1枚を選んで手札に加える（ガラクタ回収自体は選べず、選んだカードは自分のデッキに残り続ける。回収先がなければ使えない）。応援はエネルギー1で使ってそのターンエネルギー+2（実質もう1行動できる）。ガラクタ整理はエネルギー1で使って2ドローし、引いた後の手札から1枚捨てたらそのターンエネルギー+1（実質エネルギー±0）。",
+    parts:"場から拾って未装着に置き、付けるエネルギーを使って装備する。攻撃・HP・軽減・エネルギーは各1個まで。段ボールボディは最大HP+1で、付けた時HP1回復する。エネルギー枠は予備バッテリーと欲張りアームのどちらか1個まで。予備バッテリーは拾うコスト1・付けるエネルギー2で、付いている間、毎ターンエネルギー+1（通常2→3。付けたターン自体は増えず、次の自分のターンから）。欲張りアームは付けるエネルギー0で、付いている間、拾う回数+1（通常1回→2回。付けたターンから。拾うたびエネルギーは使う）。"
   };
   var h='<p>初期デッキ5枚はロボパンチ×2・なべぶたシールド×2・ねじ巻き×1。'
     +'基本セット（常設・在庫3セットを2人で共有）はロボパンチ・なべぶたシールド・ねじ巻きの3種から選ぶ。基本を使った拾い方で共有在庫が1セット減る（0.5同士なら減らない）。'
-    +'それ以外はランダム候補25種から5種が場に出る（在庫は全種各2。弱目3種もガラクタ整理もトランポリンシールドもマジックハンドシールドもガラクタシールドもジェットヒコーキも水鉄砲もガラクタ押し付けも欲張りアームもガラクタ回収も2）。</p>';
+    +'それ以外は全25種からランダムに5種類が場に出る（在庫は全種各2）。</p>';
   GROUP_ORDER.forEach(function(g){
     h+='<div class="rule-h '+g+'">'+GROUP_NAME[g]+'</div><p>'+notes[g]+'</p><div class="card-gallery">'
       +Object.keys(DEFS).filter(function(id){return DEFS[id].grp===g;}).map(row).join("")+"</div>";
@@ -4689,7 +4744,7 @@ function startTutorial(){
     pop("エネルギーとは？",
       "<p>自分のターンに使える行動ポイント。行動は<b>基本エネルギー1</b>だよ。</p>"
       +vis(batterySVG(1)+" 先攻の最初のターンだけ1　"+batterySVG(1)+batterySVG(1)+" 通常は2")
-      +"<p class='tut-key'>ドロー・カードを使う・拾うはエネルギー1。パーツは付けるエネルギーが違うものもあるよ。残りは手札の上の電池で分かるよ。</p>"),
+      +"<p class='tut-key'>ドロー・カードを使うは基本エネルギー1（0のカードやガードもあるよ）。拾うは拾うコスト分のエネルギーで、重いパーツは2。残りは手札の上の電池で分かるよ。</p>"),
     act({text:"光っている「ドロー」を押してみよう（エネルギー1）",
       allow:{kind:"draw"},
       target:function(){return document.getElementById("btn-draw");},
@@ -4724,7 +4779,7 @@ function startTutorial(){
     pop("カードを拾うとは？",
       "<p>上段は<b>基本セット＋ランダムに5種類</b>。試合ごとに変わるよ。</p>"
       +vis(cardIcon("basic")+" 基本セット　＋　ランダムに5種類")
-      +"<p>左上の数字が拾うコスト。拾うのは<b>1ターン1回まで</b>。分からないカードはタップで詳細が見られるよ。</p>"
+      +"<p>左上の数字が拾うコスト。拾うのは<b>基本1ターン1回まで</b>（お買い物袋・欲張りアームで増えるよ）。分からないカードはタップで詳細が見られるよ。</p>"
       +"<p class='tut-key'>「バネアーム」を拾ってみよう。</p>"),
     act({text:"光っている「バネアーム」をタップして「拾う」を押そう（エネルギー1）",
       allow:{kind:"pick",id:"atk1"},
@@ -4738,7 +4793,7 @@ function startTutorial(){
     pop("パーツを付けるとは？",
       "<p>拾っただけでは効かない。<b>付けるエネルギー</b>を使って装備するよ。枠ごとに1個まで。</p>"
       +vis(cardIcon("atk1")+" バネアーム　攻撃+1")
-      +"<p>例：予備バッテリーは付ける2で次のターンからエネルギー+1。欲張りアームは付ける0で拾う回数+1。</p>"
+      +"<p>例：予備バッテリーは付ける2で次の自分のターンからエネルギー+1。欲張りアームは付ける0で拾う回数+1。</p>"
       +"<p class='tut-key'>バネアームを付けてみよう。</p>"),
     act({text:"光っている「バネアームを付ける」をタップしよう（エネルギー1）",
       allow:{kind:"equip",id:"atk1"},
@@ -4779,7 +4834,7 @@ function startTutorial(){
       +vis(cardIcon("charge")+cardIcon("punch")+" 横向き <span class='arrow'>→</span> 次のターンに手札へ")
       +"<p class='tut-key'>ほら、さっき拾った2枚が手札に入ったよ。</p>"),
     pop("やる気とは？",
-      "<p>次の攻撃にダメージを上乗せするよ。使わなければ残って、重ねがけもできる。</p>"
+      "<p>次の攻撃にダメージを上乗せするよ（ガードの軽減には乗らない）。使わなければ残って、重ねがけもできる。</p>"
       +vis(cardIcon("charge")+" ねじ巻き　やる気+1")
       +"<p class='tut-key'>ねじ巻きを使ってから、パンチしてみよう。</p>"),
     act({text:"光っている手札「ねじ巻き」をタップして「使う」を押そう（エネルギー1）",
@@ -4889,9 +4944,9 @@ function startTutorial(){
       delay:600}),
     {type:"end",title:"チュートリアル完了！",
      body:vis("エネルギーで行動 <span class='arrow'>→</span> 拾って育てる <span class='arrow'>→</span> 先に2勝")
-      +"<p>・拾うのは1ターン1回。拾ったカードは次のターンから。<br>"
+      +"<p>・拾うのは基本1ターン1回。パーツ以外は横向きで、次の自分のターンから使えるよ。<br>"
       +"・場は基本セット＋ランダムに5種類。分からないカードはタップで詳細。<br>"
-      +"・水鉄砲で裏向きにされたカードは、次のターン使えないよ。</p>"
+      +"・水鉄砲で裏向きにされたカードは、次の相手ターン使えないよ。</p>"
       +"<p class='tut-key'>あとは実戦で覚えよう。CPU対戦へどうぞ！</p>"}
   ];
 
@@ -4972,8 +5027,8 @@ setTimeout(function(){
    相手の手札・山札の中身は送らない。 */
 var NET={active:false,idx:0,code:"",token:"",names:["プレイヤー1","プレイヤー2"],
   es:null,started:false,peerConnected:false,modalSeq:0,pendingModal:null,
-  intentQueue:[],processing:false,stateTimer:null,leaving:false,waitText:"",sendChain:null,
-  random:false,queue:null,lastTurnOrderKey:"",lastMarketKey:"",
+  intentQueue:[],processing:false,intentGen:0,stateTimer:null,leaving:false,waitText:"",sendChain:null,
+  random:false,queue:null,sendSeq:0,lastTurnOrderKey:"",lastMarketKey:"",
   currentModalId:null,maxModalId:0,closedModalId:0};
 function netIsGuest(){return NET.active&&NET.idx===1;}
 function netIsHost(){return NET.active&&NET.idx===0;}
@@ -5024,15 +5079,33 @@ function netSend(msg){
      ルームに固定し、退出後に次のルームへ漏れないようにする。
      1件が固まっても全体が止まらないよう10秒で打ち切る。 */
   var code=NET.code,token=NET.token;
+  msg._seq=++NET.sendSeq;
   var send=function(){
-    var ctrl=(typeof AbortController!=="undefined")?new AbortController():null;
-    var timer=ctrl?setTimeout(function(){ctrl.abort();},10000):null;
-    return fetch("/api/rooms/"+code+"/msg",{method:"POST",
-      headers:{"Content-Type":"application/json"},
-      signal:ctrl?ctrl.signal:undefined,
-      body:JSON.stringify({token:token,msg:msg})})
-      .then(function(r){if(timer)clearTimeout(timer);return r.ok;})
-      .catch(function(){if(timer)clearTimeout(timer);return false;});
+    /* 1回の送信失敗でガード選択や操作が消えて止まらないよう、
+       少し待って再送する。届いていたのに応答だけ失われた場合は
+       _seq でサーバーが重複を捨てるので、操作が二重に実行される
+       ことはない。4xx（ルームが閉じた等）は再送しても無駄なので
+       そのまま諦める。 */
+    var attempt=function(n){
+      var ctrl=(typeof AbortController!=="undefined")?new AbortController():null;
+      var timer=ctrl?setTimeout(function(){ctrl.abort();},10000):null;
+      return fetch("/api/rooms/"+code+"/msg",{method:"POST",
+        headers:{"Content-Type":"application/json"},
+        signal:ctrl?ctrl.signal:undefined,
+        body:JSON.stringify({token:token,msg:msg})})
+        .then(function(r){
+          if(timer)clearTimeout(timer);
+          if(r.ok)return true;
+          if(r.status>=500&&n<2)return sleep(600*(n+1)).then(function(){return attempt(n+1);});
+          return false;
+        })
+        .catch(function(){
+          if(timer)clearTimeout(timer);
+          if(n<2)return sleep(600*(n+1)).then(function(){return attempt(n+1);});
+          return false;
+        });
+    };
+    return attempt(0);
   };
   NET.sendChain=(NET.sendChain||Promise.resolve()).then(send,send);
   return NET.sendChain;
@@ -5043,11 +5116,11 @@ function netSendIntent(intent){
 }
 /* ---- action wrappers: guest sends intent, host/local executes ---- */
 function useCard(playerIdx,handIdx){
-  if(netIsGuest()&&G&&G.mode==="online"){netSendIntent({fn:"useCard",handIdx:handIdx});return Promise.resolve(true);}
+  if(netIsGuest()&&G&&G.mode==="online"){netSendIntent({fn:"useCard",handIdx:handIdx,id:G.players[1].hand[handIdx]});return Promise.resolve(true);}
   return useCardLocal(playerIdx,handIdx);
 }
 function weakPunch(playerIdx,handIdx){
-  if(netIsGuest()&&G&&G.mode==="online"){G.weakMode=false;netSendIntent({fn:"weakPunch",handIdx:handIdx});return Promise.resolve(true);}
+  if(netIsGuest()&&G&&G.mode==="online"){G.weakMode=false;netSendIntent({fn:"weakPunch",handIdx:handIdx,id:G.players[1].hand[handIdx]});return Promise.resolve(true);}
   return weakPunchLocal(playerIdx,handIdx);
 }
 function doDraw(playerIdx){
@@ -5067,7 +5140,7 @@ function pickItem(playerIdx,item){
   return pickItemLocal(playerIdx,item);
 }
 function equipItem(playerIdx,idx){
-  if(netIsGuest()&&G&&G.mode==="online"){netSendIntent({fn:"equipItem",idx:idx});return true;}
+  if(netIsGuest()&&G&&G.mode==="online"){netSendIntent({fn:"equipItem",idx:idx,id:G.players[1].unequipped[idx]});return true;}
   return equipItemLocal(playerIdx,idx);
 }
 function endTurn(){
@@ -5082,10 +5155,15 @@ function netHandleIntent(intent){
 }
 function netProcessIntents(){
   if(NET.processing)return;
+  if(!netIsHost()||!G||G.mode!=="online"){NET.intentQueue=[];return;}
   var intent=NET.intentQueue.shift();
   if(!intent)return;
   NET.processing=true;
+  var gen=NET.intentGen;
   var done=function(){
+    /* 退出・次のルーム入室で世代が変わっていたら、古い行動の
+       後始末で新しい対戦の処理フラグやキューを触らない */
+    if(gen!==NET.intentGen)return;
     NET.processing=false;
     if(G&&G.mode==="online"){render();maybeAutoEnd();}
     netProcessIntents();
@@ -5102,10 +5180,20 @@ function netProcessIntents(){
       done();return;
     }
     if(G.turn!==1){done();return;} /* ゲストのターン以外は無効 */
+    if(G.busy){done();return;} /* 開始演出中などは操作を受け付けない */
+    if((intent.fn==="useCard"||intent.fn==="weakPunch")
+       &&intent.id&&G.players[1].hand[intent.handIdx]!==intent.id){
+      /* 連打で手札がずれた古い操作。別のカードを誤発動させない */
+      done();return;
+    }
+    if(intent.fn==="equipItem"&&intent.id
+       &&G.players[1].unequipped[intent.idx]!==intent.id){done();return;}
     if(intent.fn==="useCard"||intent.fn==="weakPunch"){
       G.busy=true;render();
+      var gameAtIntent=G;
       var act=intent.fn==="useCard"?useCardLocal(1,intent.handIdx):weakPunchLocal(1,intent.handIdx);
-      Promise.resolve(act).then(function(){G.busy=false;done();},function(){G.busy=false;done();});
+      var finishIntent=function(){if(G===gameAtIntent)G.busy=false;done();};
+      Promise.resolve(act).then(finishIntent,finishIntent);
       return;
     }
     if(intent.fn==="doDraw")doDrawLocal(1);
@@ -5272,32 +5360,36 @@ function netShowLobby(){
     localStorage.setItem("robot-name",v);return v;
   };
   var err=function(t){document.getElementById("net-error").textContent=t;};
+  var lobbyBusy=false; /* 連打でルームを複数作ったり二重入室したりしない */
   document.getElementById("net-random").onclick=function(){
     err("相手を探してるよ…");
     netRandomJoin(nameOf(),err);
   };
   document.getElementById("net-create").onclick=function(){
+    if(lobbyBusy)return;lobbyBusy=true;
     err("ルームを作ってるよ…");
     fetch("/api/rooms",{method:"POST",headers:{"Content-Type":"application/json"},
       body:JSON.stringify({name:nameOf()})})
       .then(function(r){return r.json();})
       .then(function(d){
-        if(d.error){err(d.error);return;}
+        if(d.error){lobbyBusy=false;err(d.error);return;}
         netEnterRoom(d,close);
-      }).catch(function(){err("サーバーにつながらなかったよ");});
+      }).catch(function(){lobbyBusy=false;err("サーバーにつながらなかったよ");});
   };
   document.getElementById("net-join").onclick=function(){
+    if(lobbyBusy)return;
     var code=document.getElementById("net-code").value.trim().toUpperCase();
     if(code.length!==6){err("コードは6文字だよ");return;}
+    lobbyBusy=true;
     err("入ってるよ…");
     var savedToken=localStorage.getItem("robot-token-"+code)||"";
     fetch("/api/rooms/"+code+"/join",{method:"POST",headers:{"Content-Type":"application/json"},
       body:JSON.stringify({name:nameOf(),token:savedToken})})
       .then(function(r){return r.json();})
       .then(function(d){
-        if(d.error){err(d.error);return;}
+        if(d.error){lobbyBusy=false;err(d.error);return;}
         netEnterRoom(d,close);
-      }).catch(function(){err("サーバーにつながらなかったよ");});
+      }).catch(function(){lobbyBusy=false;err("サーバーにつながらなかったよ");});
   };
 }
 /* ---- random match queue ---- */
@@ -5385,6 +5477,11 @@ function netEnterRoom(d,closeLobby,opts){
   NET.started=false;NET.leaving=false;NET.waitText="";
   NET.random=!!opts.random;NET.peerConnected=false;
   NET.pendingModal=null;NET.intentQueue=[];
+  NET.processing=false;NET.intentGen++;
+  NET.modalSeq=Math.max(NET.modalSeq,Date.now());
+  NET.sendSeq=Math.max(NET.sendSeq,Date.now()*1000);
+  NET.rejoined=!!d.rejoined;
+  clearTimeout(NET.stateTimer);
   NET.currentModalId=null;NET.maxModalId=0;NET.closedModalId=0;
   NET.names[d.idx]=localStorage.getItem("robot-name")||("プレイヤー"+(d.idx+1));
   if(NET.random)history.replaceState(null,"",location.pathname);
@@ -5435,6 +5532,18 @@ function netConnect(){
       document.getElementById("overlay").style.display="none";
       startMatch("online");
       netBroadcastState();
+      if(NET.rejoined){
+        /* ホストの再入室（リロード等）は対戦を最初からやり直す形に
+           なるので、ゲストにも分かるよう知らせる */
+        var notice="相手が再接続したよ。対戦は最初からやり直しだよ";
+        netSend({type:"wait",text:notice});
+        netStatus(notice);
+        var noticeCode=NET.code;
+        setTimeout(function(){
+          if(NET.active&&NET.code===noticeCode&&!NET.pendingModal&&!NET.waitText)
+            netSend({type:"wait",text:""});
+        },5000);
+      }
     }
     netRenderStatus();
   });
@@ -5450,6 +5559,10 @@ function netConnect(){
     }
   });
   es.addEventListener("msg",function(ev){netOnMsg(JSON.parse(ev.data));});
+  es.onerror=function(){
+    if(NET.es===es&&NET.active)
+      netStatus(netLabel()+" ／ 接続が切れたよ。再接続を待ってるよ…");
+  };
 }
 function netOnMsg(msg){
   if(!msg||!msg.type)return;
@@ -5463,6 +5576,8 @@ function netOnMsg(msg){
     if(!NET.active)return;
     var wasBattleOver=G&&G.battleOver;
     NET.active=false;NET.started=false;
+    NET.intentQueue=[];NET.processing=false;NET.intentGen++;
+    NET.pendingModal=null;NET.waitText="";
     if(NET.es)NET.es.close();
     netStatus();
     if(G&&G.mode==="online"){G=null;goMenu();}
@@ -5482,7 +5597,17 @@ function netOnMsg(msg){
          入っていない。自分のターン中は保持し、相手のターンや決着では消す
          （ドロー・拾う等を挟んでも選択モードが勝手に解除されない） */
       var localWeakMode=!!(G&&G.weakMode);
+      var prevMatchId=G&&G.matchId;
       G=msg.state;
+      if(prevMatchId&&G.matchId&&prevMatchId!==G.matchId){
+        /* 再戦・ホスト再入室で新しい対戦になったら、前の対戦の
+           未回答の選択画面とモーダル番号の記録を捨てる */
+        NET.maxModalId=0;NET.closedModalId=0;
+        if(NET.currentModalId!=null){
+          NET.currentModalId=null;modalResolve=null;
+          document.getElementById("overlay").style.display="none";
+        }
+      }
       G.weakMode=localWeakMode&&G.turn===NET.idx&&!G.battleOver;
       document.getElementById("menu").style.display="none";
       document.getElementById("game").style.display="flex";
@@ -5551,6 +5676,8 @@ function netOnMsg(msg){
 }
 function netLeave(){
   if(NET.queue)netRandomCancel();
+  NET.intentQueue=[];NET.processing=false;NET.intentGen++;
+  clearTimeout(NET.stateTimer);
   if(!NET.active||NET.leaving)return;
   NET.leaving=true;
   netSend({type:"leave"});
