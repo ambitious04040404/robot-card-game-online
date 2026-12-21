@@ -1642,7 +1642,7 @@
   .mr-item{min-width:0}
   .mr-flip{perspective:700px}
   .mr-inner{position:relative;aspect-ratio:2/3;transform-style:preserve-3d;
-    animation:mrFlip .52s cubic-bezier(.3,1.3,.4,1) both}
+    animation:mrFlip .6s cubic-bezier(.3,1.3,.4,1) both}
   .mr-face{position:absolute;inset:0;border-radius:12px;overflow:hidden;
     backface-visibility:hidden;-webkit-backface-visibility:hidden;
     border:3px solid var(--line);background:var(--card)}
@@ -1680,9 +1680,10 @@
   }
 
   /* ---------- match intro: 試合開始！ ----------
-     First beat of a match only: 試合開始！ -> ランダムに5種類 ->
-     先攻！／後攻！ -> 第1戦スタート. Full-board and input-blocking
-     like #turn-order, inside #game so the rotated board is upright. */
+     Last beat of the match opening only: ランダムに5種類 ->
+     先攻！／後攻！ -> 試合開始！ -> 第1戦スタート. Full-board and
+     input-blocking like #turn-order, inside #game so the rotated
+     board is upright. */
   #match-intro{position:absolute;inset:0;z-index:61;display:flex;
     align-items:center;justify-content:center;padding:14px;
     background:rgba(24,28,38,.72);pointer-events:auto}
@@ -2350,10 +2351,11 @@ function hideMatchIntro(){
   if(el){el.hidden=true;el.innerHTML="";el.classList.remove("leaving");}
 }
 function fxMatchStart(){
-  /* Match-opening beat, once per match (not per battle). Shown before
+  /* Match-opening beat, once per match (not per battle). Shown after
      the ランダムに5種類 reveal and the 先攻！／後攻！ intro; online the
-     guest shows it from matchIntroSeq in the broadcast state, so both
-     screens run 試合開始！ -> 5種類 -> 先攻/後攻 in the same order. */
+     guest keys it off matchIntroSeq in the broadcast state and shows
+     it after its own 先攻/後攻 intro, so both screens run
+     5種類 -> 先攻/後攻 -> 試合開始！ in the same order. */
   if(!G)return;
   var el=document.getElementById("match-intro");
   if(!el)return;
@@ -2379,6 +2381,7 @@ function fxMatchStart(){
   },MATCH_INTRO_MS-(REDUCED?0:220));
 }
 var turnOrderTimer=null,turnOrderToken=0;
+var TURN_ORDER_MS=REDUCED?980:1580;
 function hideTurnOrder(){
   var el=document.getElementById("turn-order");
   if(el){el.hidden=true;el.innerHTML="";el.classList.remove("leaving");}
@@ -2419,7 +2422,7 @@ function fxTurnOrder(firstPlayer,battle){
   },REDUCED?950:1550);
 }
 var marketRevealTimer=null,marketRevealToken=0;
-var MARKET_REVEAL_MS=REDUCED?900:2150;
+var MARKET_REVEAL_MS=REDUCED?900:2600;
 function hideMarketReveal(){
   var el=document.getElementById("market-reveal");
   if(el){el.hidden=true;el.innerHTML="";el.classList.remove("leaving");}
@@ -2432,16 +2435,16 @@ function fxMarketReveal(items){
   var cards=items.map(function(it,i){
     var id=typeof it==="string"?it:it.id;
     var d=DEFS[id];
-    var delay=REDUCED?0:180+i*260;
+    var delay=REDUCED?0:220+i*320;
     return '<div class="mr-item"><div class="mr-flip">'
       +'<div class="mr-inner" style="animation-delay:'+delay+'ms">'
       +'<div class="mr-face mr-back"><span class="mr-q">？</span>'
       +'<span class="mr-back-sub">ガラクタ</span></div>'
       +'<div class="mr-face mr-front"><img src="'+cardImgSrc(id)+'" alt="'
       +esc(d.name)+'" decoding="async"></div></div></div>'
-      +'<div class="mr-name" style="animation-delay:'+(delay+300)+'ms">'
+      +'<div class="mr-name" style="animation-delay:'+(delay+360)+'ms">'
       +esc(d.name)+'</div>'
-      +'<span class="mr-cost" style="animation-delay:'+(delay+300)+'ms">拾う '
+      +'<span class="mr-cost" style="animation-delay:'+(delay+360)+'ms">拾う '
       +d.cost+'</span></div>';
   }).join("");
   el.innerHTML='<div class="market-reveal-card">'
@@ -2550,18 +2553,13 @@ function startMatch(mode){
   document.getElementById("game").style.display="flex";
   var first=Math.random()<0.5?0:1;
   log("対戦開始！ ランダムに5種類は "+items.map(function(i){return DEFS[i.id].name;}).join("・"));
-  /* Intro order: 試合開始！ first, then setupBattle runs the
-     ランダムに5種類／先攻・後攻 intros before anyone can act.
-     render() here also broadcasts the state (matchIntroSeq) so the
-     online guest starts the same 試合開始！ at the same time. */
-  var gameAtStart=G;
+  /* Intro order: setupBattle runs ランダムに5種類 -> 先攻・後攻 ->
+     試合開始！ before anyone can act. render() here also broadcasts
+     the state (matchIntroSeq) so the online guest runs the same
+     sequence from its own perspective on receipt. */
   G.busy=true;
   render();
-  fxMatchStart();
-  setTimeout(function(){
-    if(G!==gameAtStart)return;
-    setupBattle(first,[2,2]);
-  },MATCH_INTRO_MS);
+  setupBattle(first,[2,2]);
 }
 function setupBattle(firstPlayer,handSizes,opts){
   var gameAtSetup=G;
@@ -2593,19 +2591,29 @@ function setupBattle(firstPlayer,handSizes,opts){
      Online, the guest keys the same reveal off matchId on receipt. */
   var showMarket=G.battle===1&&!G.marketShown;
   if(showMarket)G.marketShown=true;
+  /* 試合開始！ is the last opening beat, once per match: after the
+     ランダム5種類 reveal and the 先攻！／後攻！ intro of battle 1.
+     Battles 2/3 and draw replays show 先攻/後攻 only. */
+  var showMatchIntro=G.battle===1&&!G.matchIntroShown;
+  if(showMatchIntro)G.matchIntroShown=true;
   render();
   var seq=G.turnOrderSeq;
   var marketMs=showMarket?MARKET_REVEAL_MS:0;
+  var matchMs=showMatchIntro?MATCH_INTRO_MS:0;
   if(showMarket)fxMarketReveal(G.market.items);
   setTimeout(function(){
     if(G!==gameAtSetup||G.turnOrderSeq!==seq||G.battleOver)return;
     fxTurnOrder(firstPlayer,G.battle);
   },marketMs);
+  if(showMatchIntro)setTimeout(function(){
+    if(G!==gameAtSetup||G.turnOrderSeq!==seq||G.battleOver)return;
+    fxMatchStart();
+  },marketMs+TURN_ORDER_MS);
   setTimeout(function(){
     if(G!==gameAtSetup||G.turnOrderSeq!==seq||G.battleOver)return;
     G.busy=false;
     beginTurn();
-  },marketMs+(REDUCED?980:1580));
+  },marketMs+TURN_ORDER_MS+matchMs);
 }
 function drawCards(p,n){
   for(var k=0;k<n;k++){
@@ -5337,25 +5345,27 @@ function netOnMsg(msg){
         document.getElementById("overlay").style.display="none";
       NET.started=true;
       render();
-      var introKey=(G.matchId||"")+"#"+(G.matchIntroSeq||0);
-      if(G.matchIntroSeq&&NET.lastMatchIntroKey!==introKey){
-        NET.lastMatchIntroKey=introKey;
-        fxMatchStart();
-      }
       var orderKey=(G.matchId||"")+"#"+(G.turnOrderSeq||0);
       if(G.turnOrderSeq&&G.turnCount===0&&!G.battleOver
         &&NET.lastTurnOrderKey!==orderKey){
         NET.lastTurnOrderKey=orderKey;
         /* 第1戦の最初だけ、ホストと同じ順で
-           ランダム5種類 -> 先攻！／後攻！ と見せる */
+           ランダム5種類 -> 先攻！／後攻！ -> 試合開始！ と見せる。
+           試合開始！はマッチに1回だけ（引き分け再戦・第2/3戦では
+           先攻/後攻だけ）。 */
         var marketKey=G.matchId||"";
+        var introKey=(G.matchId||"")+"#"+(G.matchIntroSeq||0);
         var firstPlayer=G.firstPlayer,battle=G.battle;
-        if(G.battle===1&&marketKey&&NET.lastMarketKey!==marketKey){
-          NET.lastMarketKey=marketKey;
-          fxMarketReveal(G.market.items);
-          setTimeout(function(){fxTurnOrder(firstPlayer,battle);},
-            MARKET_REVEAL_MS);
-        }else fxTurnOrder(G.firstPlayer,G.battle);
+        var showMarket=battle===1&&marketKey&&NET.lastMarketKey!==marketKey;
+        if(showMarket)NET.lastMarketKey=marketKey;
+        var showMatchIntro=battle===1&&!!G.matchIntroSeq
+          &&NET.lastMatchIntroKey!==introKey;
+        if(showMatchIntro)NET.lastMatchIntroKey=introKey;
+        var marketMs=showMarket?MARKET_REVEAL_MS:0;
+        if(showMarket)fxMarketReveal(G.market.items);
+        setTimeout(function(){fxTurnOrder(firstPlayer,battle);},marketMs);
+        if(showMatchIntro)setTimeout(function(){fxMatchStart();},
+          marketMs+TURN_ORDER_MS);
       }
     }
     else if(msg.type==="modal"){
