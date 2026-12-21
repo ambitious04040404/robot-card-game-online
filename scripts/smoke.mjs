@@ -73,6 +73,10 @@ try {
     html.includes("lastMarketKey") &&
     html.indexOf("fxMarketReveal(G.market.items);") <
       html.indexOf("fxTurnOrder(firstPlayer,G.battle);"));
+  check("2戦目へ進める（古いmodalCloseで先攻/後攻選択を閉じない）",
+    html.includes('netSend({type:"modalClose",id:id})') &&
+    html.includes("NET.currentModalId!==msg.id") &&
+    html.includes("msg.id<=NET.closedModalId"));
   check("最新ルール文言（欲張りアーム0/水鉄砲裏向き/予備バッテリー2）",
     html.includes("欲張りアーム") && html.includes("裏向き") && html.includes("付けるエネルギー2"));
   const img = await fetch(base + "/assets/cards/watergun.webp");
