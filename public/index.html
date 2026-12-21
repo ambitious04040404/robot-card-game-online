@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<link rel="icon" href="data:,">
-<title>ポンコツロボット（仮）</title>
+<link rel="icon" href="assets/logo.webp">
+<title>ガラクタパーツ大戦</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -39,8 +39,9 @@
   /* ---------- menu ---------- */
   #menu{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
     gap:10px;overflow:hidden;padding:6px 10px}
-  #menu h1{margin:0;font-size:34px;letter-spacing:.02em;color:var(--teal-d);text-align:center;white-space:nowrap}
-  @media (prefers-color-scheme:dark){#menu h1{color:var(--teal)}}
+  #menu h1{margin:0;text-align:center;line-height:0}
+  #menu-robots[hidden]{display:none!important}
+  #menu h1 img{width:min(620px,94%);max-height:46svh;object-fit:contain;border-radius:18px}
   #menu-robots{display:flex;align-items:flex-end;justify-content:center;gap:6vw;
     height:min(300px,42svh);min-height:0;width:100%}
   #menu-robots .mrobot{height:100%;aspect-ratio:210/230}
@@ -1584,8 +1585,8 @@
 <div id="app">
   <!-- menu -->
   <section id="menu">
-    <h1>ポンコツロボット（仮）</h1>
-    <div id="menu-robots"></div>
+    <h1><img src="assets/logo.webp" alt="ガラクタパーツ大戦"></h1>
+    <div id="menu-robots" hidden></div>
     <div class="menu-btns">
       <button class="big-btn cpu" id="btn-cpu">CPU対戦</button>
       <button class="big-btn duo" id="btn-duo">2人対戦（同じ端末）</button>
