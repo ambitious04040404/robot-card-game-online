@@ -4,7 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<link rel="icon" href="assets/logo.webp">
+<meta name="description" content="おもちゃロボットを組み立てて戦う、5〜10分の1対1カードゲーム。CPU対戦・オンライン対戦・同じ端末2人対戦。">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#14919b">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1d2126">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="ガラクタ大戦">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
 <title>ガラクタパーツ大戦</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
@@ -50,6 +59,19 @@
   .menu-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:min(560px,92%)}
   .menu-sub{padding:13px;font-size:17px;background:var(--panel);border:2px solid var(--line);box-shadow:var(--shadow)}
   .menu-sub:active{transform:translateY(2px);box-shadow:none}
+  /* PWA: shown only when the browser can install, or on iOS where the
+     share-sheet steps are needed. Kept small so the menu still fits
+     one landscape screen; the logo shrinks a little while it is up. */
+  #btn-install{padding:8px 18px;font-size:14px;border-radius:999px;
+    background:var(--panel);border:2px solid var(--teal);color:var(--teal-d);
+    box-shadow:var(--shadow)}
+  @media (prefers-color-scheme:dark){#btn-install{color:var(--teal)}}
+  #btn-install[hidden]{display:none!important}
+  #btn-install:active{transform:translateY(2px);box-shadow:none}
+  #menu.has-install h1 img{max-height:38svh}
+  .install-steps{font-size:16px;line-height:1.8;margin:8px 0;padding-left:1.4em}
+  .install-steps b{color:var(--teal-d)}
+  @media (prefers-color-scheme:dark){.install-steps b{color:var(--teal)}}
   .big-btn{padding:15px;font-size:19px;color:#fff;box-shadow:var(--shadow)}
   .big-btn.cpu{background:var(--teal)} .big-btn.duo{background:var(--orange)}
   .big-btn.online{background:var(--purple);color:#fff}
@@ -1844,6 +1866,7 @@
       <button class="menu-sub" id="btn-rules">ルール</button>
       <button class="menu-sub" id="btn-cards">カード一覧</button>
     </div>
+    <button id="btn-install" hidden>ホーム画面に追加</button>
   </section>
 
   <!-- game -->
@@ -4967,6 +4990,65 @@ document.getElementById("btn-duo").onclick=function(){startMatch("duo");};
 document.getElementById("btn-rules").onclick=function(){showInfo("ルール説明",RULES_HTML);};
 document.getElementById("btn-rules2").onclick=function(){showInfo("ルール説明",RULES_HTML);};
 document.getElementById("btn-cards").onclick=function(){showInfo("カード一覧",cardsHTML());};
+
+/* ================= PWA（ホーム画面に追加） =================
+   Android / Chrome は beforeinstallprompt を捕まえてボタンから直接追加。
+   iPhone / iPad はその仕組みがないので、共有ボタンからの手順を出す。
+   すでにホーム画面から開いている時（standalone）はボタンを出さない。 */
+var deferredInstallPrompt=null;
+function isStandaloneApp(){
+  return (window.matchMedia&&
+    (window.matchMedia("(display-mode: standalone)").matches||
+     window.matchMedia("(display-mode: fullscreen)").matches))||
+    window.navigator.standalone===true;
+}
+function isIOSDevice(){
+  var ua=window.navigator.userAgent||"";
+  return /iPhone|iPad|iPod/i.test(ua)||
+    (window.navigator.platform==="MacIntel"&&window.navigator.maxTouchPoints>1);
+}
+function refreshInstallButton(){
+  var btn=document.getElementById("btn-install");
+  var show=!isStandaloneApp()&&(!!deferredInstallPrompt||isIOSDevice());
+  btn.hidden=!show;
+  document.getElementById("menu").classList.toggle("has-install",show);
+}
+window.addEventListener("beforeinstallprompt",function(e){
+  e.preventDefault();
+  deferredInstallPrompt=e;
+  refreshInstallButton();
+});
+window.addEventListener("appinstalled",function(){
+  deferredInstallPrompt=null;
+  refreshInstallButton();
+});
+document.getElementById("btn-install").onclick=function(){
+  if(deferredInstallPrompt){
+    var promptEvent=deferredInstallPrompt;
+    deferredInstallPrompt=null;
+    promptEvent.prompt();
+    if(promptEvent.userChoice)promptEvent.userChoice.then(function(){
+      refreshInstallButton();
+    });
+    else refreshInstallButton();
+    return;
+  }
+  showInfo("ホーム画面に追加",
+    '<p>ホーム画面に追加すると、アプリみたいにすぐ開けるよ。</p>'
+    +'<ol class="install-steps">'
+    +'<li>ブラウザの<b>共有ボタン</b>（□に↑のマーク）を押す</li>'
+    +'<li><b>「ホーム画面に追加」</b>を選ぶ</li>'
+    +'<li>右上の<b>「追加」</b>を押す</li></ol>'
+    +'<p>CPU対戦や2人対戦はオフラインでも遊べるよ。オンライン対戦だけネット接続が必要だよ。</p>');
+};
+refreshInstallButton();
+if("serviceWorker" in navigator&&
+   (window.location.protocol==="https:"||window.location.hostname==="localhost"||
+    window.location.hostname==="127.0.0.1")){
+  window.addEventListener("load",function(){
+    navigator.serviceWorker.register("/sw.js",{scope:"/"}).catch(function(){});
+  });
+}
 document.getElementById("btn-field").onclick=function(){
   if(G)showInfo("場のカード一覧",fieldHTML(),"field-modal");
 };
