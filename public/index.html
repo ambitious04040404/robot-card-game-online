@@ -3773,6 +3773,9 @@ function renderLocal(){
     +"残り <b class='energy-num'>"+G.energy+"</b> / "+baseEnergy
     +(energyBonus(turnP)?" <span class='energy-bonus'>バッテリー+1</span>":"");
   var handEl=document.getElementById("hand");
+  /* ガラクタ投げの捨てるカード選択は自分のターンだけに出す。
+     相手のターンに自分の手札が捨てる対象みたいに見えないように */
+  var weakPick=myTurn&&G.weakMode;
   handEl.className=p.hand.length>=7?"hand-dense":"";
   if(!p.hand.length){
     handEl.innerHTML='<div class="empty-hand">手札なし。ドローか拾うで補充しよう</div>';
@@ -3793,7 +3796,7 @@ function renderLocal(){
           +(p.charge?'<span class="stat-badge item">やる気+'+p.charge+'込み</span>':"")
           +'</span>'
         : statBadges(id);
-      return '<button class="hcard cat-'+d.grp+(G.weakMode?" weakpick":"")+(usable?" usable":" cant")+'" data-hand="'+i+'" aria-label="'+esc(d.name)+'">'
+      return '<button class="hcard cat-'+d.grp+(weakPick?" weakpick":"")+(usable?" usable":" cant")+'" data-hand="'+i+'" aria-label="'+esc(d.name)+'">'
         +'<span class="hand-img" aria-hidden="true"><img src="'+cardImgSrc(id)+'" alt="" decoding="async"></span>'
         +'<span class="cn">'+esc(d.name)+'</span>'
         +'<span class="hand-foot">'+badges
@@ -3809,9 +3812,9 @@ function renderLocal(){
   var endBtn=document.getElementById("btn-end");
   drawBtn.disabled=!(myTurn&&G.energy>=1&&(p.deck.length||p.discard.length));
   weakBtn.disabled=!(myTurn&&G.energy>=1&&p.hand.length);
-  weakBtn.className=G.weakMode?"on":"";
+  weakBtn.className=weakPick?"on":"";
   drawBtn.innerHTML="ドロー "+energyUse(1);
-  weakBtn.innerHTML=G.weakMode?"捨てるカードを選んで！"
+  weakBtn.innerHTML=weakPick?"捨てるカードを選んで！"
     :"ガラクタ投げ "+energyUse(1)+(myTurn&&p.charge?" やる気+"+p.charge:"");
   endBtn.disabled=!myTurn;
   fitNames(document.getElementById("game"));
@@ -4725,8 +4728,9 @@ document.getElementById("btn-draw").onclick=function(){
 };
 document.getElementById("btn-weak").onclick=function(){
   if(!isHumanTurn())return;
+  /* weakMode は自分の端末だけの選択中表示。相手へ同期すると
+     相手の画面で相手自身の手札が捨てる対象みたいに見えるので送らない */
   G.weakMode=!G.weakMode;render();
-  if(G.mode==="online")netSendIntent({fn:"weakMode",value:G.weakMode});
 };
 (function(){
   var mk=function(name){return{name:name,hp:3,equipped:{hp:null,atk:null,red:null,energy:null},
@@ -4784,6 +4788,9 @@ function netScheduleBroadcast(){
 }
 function netSanitizedState(){
   var s=JSON.parse(JSON.stringify(G));
+  /* ガラクタ投げの選択中表示はホストの端末だけのもの。
+     ゲストへ送るとゲストの手札が捨てる対象みたいに見える */
+  s.weakMode=false;
   /* ゲストにはホストの手札・山札の中身を見せない（枚数だけ） */
   s.players[0].hand=s.players[0].hand.map(function(){return "garakuta";});
   s.players[0].deck=s.players[0].deck.map(function(){return "garakuta";});
@@ -4825,7 +4832,7 @@ function useCard(playerIdx,handIdx){
   return useCardLocal(playerIdx,handIdx);
 }
 function weakPunch(playerIdx,handIdx){
-  if(netIsGuest()&&G&&G.mode==="online"){netSendIntent({fn:"weakPunch",handIdx:handIdx});return Promise.resolve(true);}
+  if(netIsGuest()&&G&&G.mode==="online"){G.weakMode=false;netSendIntent({fn:"weakPunch",handIdx:handIdx});return Promise.resolve(true);}
   return weakPunchLocal(playerIdx,handIdx);
 }
 function doDraw(playerIdx){
@@ -4849,7 +4856,7 @@ function equipItem(playerIdx,idx){
   return equipItemLocal(playerIdx,idx);
 }
 function endTurn(){
-  if(netIsGuest()&&G&&G.mode==="online"){netSendIntent({fn:"endTurn"});return;}
+  if(netIsGuest()&&G&&G.mode==="online"){G.weakMode=false;netSendIntent({fn:"endTurn"});return;}
   return endTurnLocal();
 }
 /* ---- host: execute guest intents serially ---- */
@@ -4876,7 +4883,7 @@ function netProcessIntents(){
     }
     if(G.battleOver){done();return;}
     if(intent.fn==="weakMode"){
-      if(G.turn===1){G.weakMode=!!intent.value;render();}
+      /* 旧クライアント互換: 選択中表示は端末ローカルなのでホスト側では無視 */
       done();return;
     }
     if(G.turn!==1){done();return;} /* ゲストのターン以外は無効 */
@@ -5256,7 +5263,12 @@ function netOnMsg(msg){
       NET.names=msg.names||NET.names;
       scatter=!!msg.scatter;
       document.getElementById("btn-scatter").textContent="散らかる "+(scatter?"ON":"OFF");
+      /* weakMode はゲストの端末だけの選択中表示で、ホストの状態には
+         入っていない。自分のターン中は保持し、相手のターンや決着では消す
+         （ドロー・拾う等を挟んでも選択モードが勝手に解除されない） */
+      var localWeakMode=!!(G&&G.weakMode);
       G=msg.state;
+      G.weakMode=localWeakMode&&G.turn===NET.idx&&!G.battleOver;
       document.getElementById("menu").style.display="none";
       document.getElementById("game").style.display="flex";
       if(!NET.started&&document.getElementById("net-wait-cancel"))
