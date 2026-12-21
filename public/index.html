@@ -4754,7 +4754,8 @@ setTimeout(function(){
 var NET={active:false,idx:0,code:"",token:"",names:["プレイヤー1","プレイヤー2"],
   es:null,started:false,peerConnected:false,modalSeq:0,pendingModal:null,
   intentQueue:[],processing:false,stateTimer:null,leaving:false,waitText:"",
-  random:false,queue:null,lastTurnOrderKey:"",lastMarketKey:""};
+  random:false,queue:null,lastTurnOrderKey:"",lastMarketKey:"",
+  currentModalId:null,maxModalId:0,closedModalId:0};
 function netIsGuest(){return NET.active&&NET.idx===1;}
 function netIsHost(){return NET.active&&NET.idx===0;}
 function netLabel(){return NET.random?"ランダムマッチ":"ルーム "+NET.code;}
@@ -4927,16 +4928,19 @@ function netBattleChoice(title,bodyHTML,buttons,back,cls){
   if(!G||G.mode!=="online")return showModalChoice(title,bodyHTML,buttons,back,cls);
   return new Promise(function(resolve){
     var settled=false;
+    var id=++NET.modalSeq;
     var finish=function(v){
       if(settled)return;settled=true;
       document.getElementById("overlay").style.display="none";
       modalResolve=null;NET.pendingModal=null;NET.waitText="";
-      netSend({type:"modalClose"});
+      /* id付きで閉じる。次の選択（負けた側の先攻/後攻など）が
+         先にゲストへ届いていたら、そちらは閉じない（順序が
+         入れ替わると2戦目へ進めなくなるため） */
+      netSend({type:"modalClose",id:id});
       if(v==="menu")netSend({type:"toMenu"});
       resolve(v);
     };
     showModalChoice(title,bodyHTML,buttons,back,cls).then(finish);
-    var id=++NET.modalSeq;
     NET.pendingModal={id:id,kind:"modal",title:title,body:bodyHTML,
       buttons:netModalButtons(buttons),cls:cls||"",
       resolve:function(i){finish(buttons[i]?buttons[i].value:null);}};
@@ -5144,6 +5148,7 @@ function netEnterRoom(d,closeLobby,opts){
   NET.started=false;NET.leaving=false;NET.waitText="";
   NET.random=!!opts.random;NET.peerConnected=false;
   NET.pendingModal=null;NET.intentQueue=[];
+  NET.currentModalId=null;NET.maxModalId=0;NET.closedModalId=0;
   NET.names[d.idx]=localStorage.getItem("robot-name")||("プレイヤー"+(d.idx+1));
   if(NET.random)history.replaceState(null,"",location.pathname);
   else{
@@ -5259,13 +5264,19 @@ function netOnMsg(msg){
       }
     }
     else if(msg.type==="modal"){
+      /* 遅れて届いた古い選択肢で、新しい選択画面を上書きしない */
+      if(msg.id!=null&&(msg.id<NET.maxModalId||msg.id<=NET.closedModalId))return;
+      if(msg.id!=null){NET.maxModalId=Math.max(NET.maxModalId,msg.id);NET.currentModalId=msg.id;}
       var buttons=msg.buttons.map(function(b,i){
         return{label:b.label,value:i,cls:b.cls,disabled:b.disabled,icon:b.icon};});
       showModalChoice(msg.title,msg.body,buttons,null,msg.cls||"").then(function(i){
+        if(NET.currentModalId===msg.id)NET.currentModalId=null;
         netSend({type:"modalAnswer",id:msg.id,value:i});
       });
     }
     else if(msg.type==="picker"){
+      if(msg.id!=null&&(msg.id<NET.maxModalId||msg.id<=NET.closedModalId))return;
+      if(msg.id!=null){NET.maxModalId=Math.max(NET.maxModalId,msg.id);NET.currentModalId=msg.id;}
       var m=document.getElementById("modal");m.className="basic-modal";
       m.innerHTML=msg.html;
       document.getElementById("overlay").style.display="flex";
@@ -5273,11 +5284,19 @@ function netOnMsg(msg){
       m.querySelectorAll("[data-"+msg.attr+"]").forEach(function(b){
         b.onclick=function(){
           document.getElementById("overlay").style.display="none";
+          if(NET.currentModalId===msg.id)NET.currentModalId=null;
           netSend({type:"modalAnswer",id:msg.id,value:b.dataset[msg.attr]});
         };
       });
     }
     else if(msg.type==="modalClose"){
+      if(msg.id!=null){
+        NET.closedModalId=Math.max(NET.closedModalId,msg.id);
+        /* 次の選択画面が既に出ていたら、古い閉じる通知では閉じない。
+           これを閉じると負けたゲストが先攻/後攻を選べず止まる */
+        if(NET.currentModalId!==msg.id)return;
+        NET.currentModalId=null;
+      }
       document.getElementById("overlay").style.display="none";modalResolve=null;
     }
     else if(msg.type==="wait"){NET.waitText=msg.text||"";netRenderStatus();}
