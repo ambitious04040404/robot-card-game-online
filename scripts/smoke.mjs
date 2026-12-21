@@ -130,6 +130,23 @@ try {
     !html.includes("s.players[0].discard=") &&
     !html.includes("s.players[1].discard=") &&
     !html.includes("s.log="));
+  check("退出直後の古い行動で次マッチが止まらない（intent世代管理）",
+    html.includes("intentGen") &&
+    html.includes("if(gen!==NET.intentGen)return;") &&
+    html.includes("NET.processing=false;NET.intentGen++;") &&
+    html.includes("if(G===gameAtIntent)G.busy=false;done();"));
+  check("送信失敗は自動再送（_seqで重複排除・操作の二重実行なし）",
+    html.includes("msg._seq=++NET.sendSeq;") &&
+    html.includes("NET.sendSeq=Math.max(NET.sendSeq,Date.now()*1000);") &&
+    html.includes("if(n<2)return sleep(600*(n+1))"));
+  check("ホスト再入室でもモーダル番号が巻き戻らない＋やり直し通知",
+    html.includes("NET.modalSeq=Math.max(NET.modalSeq,Date.now());") &&
+    html.includes("相手が再接続したよ。対戦は最初からやり直しだよ") &&
+    html.includes("prevMatchId!==G.matchId"));
+  check("連打の古い操作・演出中の操作をホストが落とす",
+    html.includes('id:G.players[1].hand[handIdx]') &&
+    html.includes("G.players[1].hand[intent.handIdx]!==intent.id") &&
+    html.includes("if(G.busy){done();return;}"));
   check("最新ルール文言（欲張りアーム0/水鉄砲裏向き/予備バッテリー2）",
     html.includes("欲張りアーム") && html.includes("裏向き") && html.includes("付けるエネルギー2"));
   const img = await fetch(base + "/assets/cards/watergun.webp");
@@ -202,6 +219,59 @@ try {
   check("キャンセル後始末", q4cancel.status === "cancelled");
   const qBad = await post("/api/random/status", { ticket: "no-such-ticket" });
   check("不明チケットは失効扱い", qBad.status === 404 && qBad.json.status === "expired");
+
+  // 再接続で相手に peerJoined が届く（ホストが状態・未回答選択肢を送り直すきっかけ）
+  const room2 = (await post("/api/rooms", { name: "再接続ホスト" })).json;
+  const hEvents = [], gEvents = [];
+  const hc = listenEvents(room2.code, room2.token, hEvents);
+  await sleep(150);
+  const guest2 = (await post(`/api/rooms/${room2.code}/join`, { name: "再接続ゲスト" })).json;
+  let gc = listenEvents(room2.code, guest2.token, gEvents);
+  await sleep(300);
+  gc.abort();
+  await sleep(300);
+  gc = listenEvents(room2.code, guest2.token, gEvents);
+  await sleep(400);
+  check("再接続で peerJoined 通知",
+    hEvents.some((e) => e.ev === "peer" && e.data.type === "peerJoined" && e.data.idx === 1));
+  // _seq 重複（再送）は1回だけ中継
+  const dup1 = await post(`/api/rooms/${room2.code}/msg`,
+    { token: guest2.token, msg: { type: "intent", intent: { fn: "doDraw" }, _seq: 424242 } });
+  const dup2 = await post(`/api/rooms/${room2.code}/msg`,
+    { token: guest2.token, msg: { type: "intent", intent: { fn: "doDraw" }, _seq: 424242 } });
+  await sleep(300);
+  check("再送の重複は捨てる（操作の二重実行防止）",
+    dup1.json.delivered >= 1 && dup2.json.duplicate === true &&
+    hEvents.filter((e) => e.ev === "msg" && e.data._seq === 424242).length === 1);
+  // 退出でルームが閉じ、後からコードで入れない
+  await post(`/api/rooms/${room2.code}/msg`, { token: guest2.token, msg: { type: "leave" } });
+  await sleep(200);
+  check("退出が相手に届く", hEvents.some((e) => e.ev === "msg" && e.data.type === "leave"));
+  const joinDead = await post(`/api/rooms/${room2.code}/join`, { name: "遅れてきた人" });
+  check("退出後のルームには入れない（待ちぼうけ防止）", joinDead.status === 404);
+  hc.abort(); gc.abort();
+
+  // マッチ成立直後のキャンセルは相手を置き去りにしない（matched を返す）
+  const q5 = (await post("/api/random/join", { name: "直後キャンセル" })).json;
+  const q6 = (await post("/api/random/join", { name: "相手" })).json;
+  const q5cancel = (await post("/api/random/cancel", { ticket: q5.ticket })).json;
+  check("マッチ直後キャンセルは matched を返す",
+    q6.status === "matched" && q5cancel.status === "matched" && q5cancel.code === q6.code);
+  await post(`/api/rooms/${q6.code}/msg`, { token: q5cancel.token, msg: { type: "leave" } });
+
+  // ランダムマッチを何度も繰り返しても待ち行列・ルームが詰まらない
+  let cyclesOk = true;
+  for (let i = 0; i < 10; i++) {
+    const qa = (await post("/api/random/join", { name: "周回A" + i })).json;
+    const qb = (await post("/api/random/join", { name: "周回B" + i })).json;
+    const qaStatus = (await post("/api/random/status", { ticket: qa.ticket })).json;
+    if (!(qa.status === "waiting" && qb.status === "matched" && qaStatus.status === "matched" &&
+          qaStatus.idx === 0 && qb.idx === 1 && qaStatus.code === qb.code)) cyclesOk = false;
+    await post(`/api/rooms/${qb.code}/msg`, { token: qaStatus.token, msg: { type: "leave" } });
+  }
+  const health = await (await fetch(base + "/healthz")).json();
+  if(!(cyclesOk && health.waiting === 0)) console.log("cycles debug", cyclesOk, health);
+  check("ランダムマッチ10周回（退出でルーム掃除・待ちなし）", cyclesOk && health.waiting === 0);
 } finally {
   server.kill();
 }
