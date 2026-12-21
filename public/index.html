@@ -1684,6 +1684,59 @@
      never clipped */
   #tut-bar{width:min(880px,98%);border-radius:24px;line-height:1.3}
   #tut-text{overflow-wrap:anywhere}
+
+  /* ---------- log / discard viewer: never clipped ----------
+     The topbar used to overflow on a phone (long supply pill + six
+     buttons, nowrap), pushing ログ / 場一覧 off the right edge. The
+     supply pill now shrinks (on phones only the pick count shows),
+     every button stays whole, and the log / discard pops are capped
+     inside the overlay with only their body scrolling, so the first
+     and last lines are always reachable. */
+  #topbar{min-width:0;overflow:hidden}
+  #topbar .pill,#topbar .icon-btn{flex:none}
+  #topbar .supply-pill{flex:0 1 auto;min-width:0;overflow:hidden;
+    text-overflow:ellipsis}
+  #topbar .sp{flex:1 1 0;min-width:0}
+  @media (orientation:landscape) and (max-height:520px),
+         (orientation:portrait) and (max-width:520px){
+    #topbar .supply-pill{font-size:0;padding:2px 7px}
+    #topbar .supply-pill #pick-info{font-size:10.5px}
+    #topbar .supply-pill #pick-info:empty::after{content:"拾えるカード";font-size:10.5px}
+  }
+  #modal.log-modal,#modal.discard-modal{
+    width:min(760px,100%);max-width:min(760px,100%);max-height:100%;
+    padding:10px 12px;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+  #modal.log-modal .modal-head,#modal.discard-modal .modal-head{
+    margin:-10px -12px 6px;padding:7px 12px 5px}
+  #modal.log-modal .modal-body,#modal.discard-modal .modal-body{
+    flex:1 1 auto;min-height:0;overflow-y:auto;padding-right:2px}
+  #modal.log-modal .modal-body::after,
+  #modal.discard-modal .modal-body::after{height:6px}
+  #modal.log-modal .mbtns,#modal.discard-modal .mbtns{
+    flex:none;margin-top:6px;padding:0}
+  #modal.log-modal .mbtns button,#modal.discard-modal .mbtns button{
+    padding:9px;font-size:14.5px;min-height:40px}
+  .log-list div{overflow-wrap:anywhere;word-break:break-word}
+  /* discard count in the fighter panel opens that player's discard */
+  button.count{cursor:pointer;font-family:inherit;min-height:0;
+    text-decoration:underline dotted;text-underline-offset:2px}
+  button.count:active{transform:translateY(1px)}
+  #modal.discard-modal .clist{display:grid;align-items:start;
+    grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:6px}
+  #modal.discard-modal .clist .row{padding:7px 9px}
+  #modal.discard-modal .clist .row .card-icon{height:72px}
+  @media (orientation:landscape) and (max-height:520px),
+         (orientation:portrait) and (max-width:520px){
+    #modal.discard-modal .clist .row .card-icon{height:58px}
+    .log-list div{font-size:12.5px;padding:6px 9px;line-height:1.45}
+  }
+  /* small landscape phones (e.g. 667px wide): tighten topbar spacing so
+     the supply pill still shows the whole pick count, not just 拾える回 */
+  @media (orientation:landscape) and (max-width:720px){
+    #topbar{gap:3px}
+    #topbar .pill,#topbar .icon-btn{padding:2px 4px}
+    #topbar .supply-pill{padding:2px 5px}
+  }
 </style>
 </head>
 <body>
@@ -3671,7 +3724,9 @@ function fighterHTML(idx,side){
     +(pickBonus(p)?" ／ 拾う回数+1":"")+(energyBonus(p)?" ／ エネルギー+1":"");
   var counts='<div class="counts">'
     +'<span class="count">山札<b>'+p.deck.length+'</b></span>'
-    +'<span class="count">捨て札<b>'+p.discard.length+'</b></span>'
+    +'<button type="button" class="count discard-count" data-discard-view="'+idx+'"'
+    +' aria-label="'+esc(p.name)+'の捨て札（使い終わったカード）を見る"'
+    +' title="タップで捨て札を見る">捨て札<b>'+p.discard.length+'</b>見る</button>'
     +'<span class="count">手札<b>'+p.hand.length+'</b></span></div>';
   var defeated=G.battleOver&&(G.defeatedIdx===idx||G.defeatedIdx===2);
   var winner=G.battleOver&&G.celebrate&&G.winnerIdx===idx;
@@ -3708,7 +3763,39 @@ function fitNames(root){
 function logHTML(){
   if(!G||!G.log.length)return '<p class="field-empty">まだログはないよ</p>';
   return '<div class="log-list">'+G.log.map(function(m){
-    return "<div>"+esc(m)+"</div>";}).join("")+"</div>";
+    return '<div class="log-entry">'+esc(m)+"</div>";}).join("")+"</div>";
+}
+/* 使い終わったカード（捨て札）: both players' piles are public, so
+   either can be opened any time from the 捨て札 count in the fighter
+   panel (and from 場一覧). Grouped by card, most recently used first;
+   tapping a card image zooms it like the other lists. */
+function discardRowsHTML(p){
+  if(!p.discard.length)
+    return '<p class="field-empty">まだ使い終わったカードはないよ</p>';
+  var counts={},order=[];
+  for(var i=p.discard.length-1;i>=0;i--){
+    var id=p.discard[i];
+    if(!counts[id]){counts[id]=0;order.push(id);}
+    counts[id]++;
+  }
+  return '<div class="clist">'+order.map(function(id){
+    var d=DEFS[id];
+    return '<div class="row cat-'+d.grp+'">'+cardIcon(id)
+      +'<span class="row-main"><b class="name-row">'
+      +'<span class="fit-name">'+esc(d.name)+(counts[id]>1?" ×"+counts[id]:"")+'</span>'
+      +catTag(id)+'</b>'+statBadges(id)
+      +'<span class="cdesc">'+esc(d.desc)+'</span></span></div>';
+  }).join("")+"</div>";
+}
+function discardHTML(idx){
+  var p=G.players[idx];
+  return '<p class="field-counts">使い終わったカード '+p.discard.length
+    +'枚（新しい順・同じカードはまとめて表示）</p>'+discardRowsHTML(p);
+}
+function openDiscard(idx){
+  if(!G||!G.players[idx])return;
+  showInfo(G.players[idx].name+"の捨て札",discardHTML(idx),
+    "info-modal discard-modal");
 }
 function renderLocal(){
   if(!G)return;
@@ -3717,6 +3804,9 @@ function renderLocal(){
   document.getElementById("tb-wins").textContent="勝ち数 "+G.wins[0]+" - "+G.wins[1];
   document.getElementById("left").innerHTML=fighterHTML(0,"left");
   document.getElementById("right").innerHTML=fighterHTML(1,"right");
+  document.querySelectorAll("[data-discard-view]").forEach(function(b){
+    b.onclick=function(){openDiscard(+b.dataset.discardView);};
+  });
   /* market */
   var human=isHumanTurn();
   document.getElementById("pick-info").textContent=human?
@@ -4118,8 +4208,9 @@ var RULES_HTML =
   +'<li>やる気（ねじ巻き+1・充電カード+2・ガラクタ箱+1・お買い物袋+1）は次の攻撃に合計分を足す。攻撃しなければターンをまたいで残り、重ねがけもできる。攻撃で使うとやる気は0に戻る。やる気がある間はロボットの下に「やる気！ 次の攻撃+N」と出る。</li>'
   +'<li>ばくはつなどで両者同時に倒れたら引き分けで同じ戦いをやり直し。</li></ul>';
 /* every card currently in play: market candidates with stock, plus each
-   player's equipped / unequipped / sideways (pending) cards. Hand, deck
-   and discard contents stay hidden; only their counts are shown. */
+   player's equipped / unequipped / sideways (pending) cards and their
+   discard pile (使い終わったカード, public). Hand and deck contents
+   stay hidden; only their counts are shown. */
 function fieldHTML(){
   function row(id,meta,cost,soldout){
     var d=DEFS[id];
@@ -4167,7 +4258,9 @@ function fieldHTML(){
       +' ／ 山札 '+p.deck.length+' ／ 捨て札 '+p.discard.length
       +' ／ 手札 '+p.hand.length+'</span></div>'
       +(rows.length?'<div class="clist">'+rows.join("")+"</div>"
-        :'<p class="field-empty">場に出ているカードなし</p>');
+        :'<p class="field-empty">場に出ているカードなし</p>')
+      +'<div class="rule-h">'+esc(p.name)+'の捨て札（使い終わったカード '
+      +p.discard.length+'枚）</div>'+discardRowsHTML(p);
   });
   return h;
 }
@@ -4698,9 +4791,11 @@ document.getElementById("btn-field").onclick=function(){
 };
 document.getElementById("btn-log").onclick=function(){
   if(!G)return;
-  showInfo("ログ",logHTML());
+  showInfo("ログ",logHTML(),"info-modal log-modal");
   var body=document.querySelector("#modal .modal-body");
-  if(body)body.scrollTop=body.scrollHeight; /* latest first in view; scroll up for all */
+  if(body)requestAnimationFrame(function(){
+    body.scrollTop=body.scrollHeight; /* latest in view; scroll up for all */
+  });
 };
 document.getElementById("btn-quit").onclick=function(){
   showModalChoice("メニューに戻る？","<p>今の対戦は終わりになるよ。</p>",
