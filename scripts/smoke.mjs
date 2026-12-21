@@ -152,6 +152,69 @@ try {
   const img = await fetch(base + "/assets/cards/watergun.webp");
   check("カード画像配信", img.ok);
 
+  // PWA: manifest / アイコン / service worker / ホーム画面追加案内
+  check("PWAのhead（manifest・アイコン・theme-color・iOS用meta）",
+    html.includes('<link rel="manifest" href="/manifest.webmanifest">') &&
+    html.includes('href="/icons/icon-192.png"') &&
+    html.includes('<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">') &&
+    html.includes('name="theme-color"') &&
+    html.includes('name="apple-mobile-web-app-capable" content="yes"') &&
+    html.includes('name="apple-mobile-web-app-title" content="ガラクタ大戦"'));
+  check("ホーム画面に追加ボタン（Androidは直接・iOSは手順・standaloneでは非表示）",
+    html.includes('id="btn-install" hidden>ホーム画面に追加</button>') &&
+    html.includes('window.addEventListener("beforeinstallprompt"') &&
+    html.includes("promptEvent.prompt()") &&
+    html.includes("共有ボタン") && html.includes("「ホーム画面に追加」") &&
+    html.includes('window.matchMedia("(display-mode: standalone)")') &&
+    html.includes('navigator.serviceWorker.register("/sw.js",{scope:"/"})'));
+  const manifestRes = await fetch(base + "/manifest.webmanifest");
+  const manifest = await manifestRes.json();
+  check("manifest配信（名前・横画面・standalone・アイコン192/512/maskable）",
+    manifestRes.ok &&
+    (manifestRes.headers.get("content-type") || "").includes("application/manifest+json") &&
+    (manifestRes.headers.get("cache-control") || "").includes("no-cache") &&
+    manifest.name === "ガラクタパーツ大戦" &&
+    manifest.short_name === "ガラクタ大戦" &&
+    manifest.display === "standalone" &&
+    manifest.orientation === "landscape" &&
+    manifest.start_url === "/?source=pwa" && manifest.scope === "/" &&
+    manifest.icons.some((i) => i.sizes === "192x192" && i.purpose === "any") &&
+    manifest.icons.some((i) => i.sizes === "512x512" && i.purpose === "any") &&
+    manifest.icons.some((i) => i.sizes === "512x512" && i.purpose === "maskable"));
+  async function pngSize(path) {
+    const r = await fetch(base + path);
+    if (!r.ok || !(r.headers.get("content-type") || "").includes("image/png")) return null;
+    const buf = Buffer.from(await r.arrayBuffer());
+    const isPng = buf.length > 24 && buf.subarray(0, 8).equals(
+      Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
+    return isPng ? [buf.readUInt32BE(16), buf.readUInt32BE(20)] : null;
+  }
+  const icon192 = await pngSize("/icons/icon-192.png");
+  const icon512 = await pngSize("/icons/icon-512.png");
+  const iconMaskable = await pngSize("/icons/icon-maskable-512.png");
+  const appleIcon = await pngSize("/apple-touch-icon.png");
+  check("PWAアイコン実寸（192・512・maskable512・apple180）",
+    icon192?.[0] === 192 && icon192?.[1] === 192 &&
+    icon512?.[0] === 512 && icon512?.[1] === 512 &&
+    iconMaskable?.[0] === 512 && iconMaskable?.[1] === 512 &&
+    appleIcon?.[0] === 180 && appleIcon?.[1] === 180);
+  const swRes = await fetch(base + "/sw.js");
+  const sw = await swRes.text();
+  check("service worker配信（no-cache・scope許可）",
+    swRes.ok &&
+    (swRes.headers.get("content-type") || "").includes("text/javascript") &&
+    (swRes.headers.get("cache-control") || "").includes("no-cache") &&
+    swRes.headers.get("service-worker-allowed") === "/");
+  check("service workerは画面network-first・API/healthzをキャッシュしない",
+    sw.includes('request.mode === "navigate"') &&
+    sw.includes("networkFirst(request)") &&
+    sw.includes('url.pathname.startsWith("/api/")') &&
+    sw.includes('url.pathname === "/healthz"') &&
+    sw.includes('if (request.method !== "GET") return;') &&
+    sw.includes("cache.addAll(PRECACHE_URLS)") &&
+    sw.includes('"/assets/logo.webp"') &&
+    sw.includes('"watergun.webp"') && sw.includes('"leader-blue.webp"'));
+
   const host = (await post("/api/rooms", { name: "ホスト" })).json;
   check("ルーム作成", !!host.code && host.idx === 0);
   const hostEvents = [], guestEvents = [];
