@@ -52,6 +52,8 @@ try {
   const top = await fetch(base + "/");
   const html = await top.text();
   check("トップページ配信", top.ok && html.includes("オンライン対戦"));
+  check("オンライン対戦ボタンが白文字でも読める（背景色あり）",
+    html.includes(".big-btn.online{background:var(--purple);color:#fff}"));
   check("ランダムマッチ入口（ルームコードも残る）",
     html.includes("ランダムマッチ") && html.includes("ルームを作る") && html.includes("コードで入る"));
   check("先攻／後攻演出（対戦・各戦開始、オンラインは各自の視点）",
