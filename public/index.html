@@ -1590,7 +1590,7 @@
     <div class="menu-btns">
       <button class="big-btn cpu" id="btn-cpu">CPU対戦</button>
       <button class="big-btn duo" id="btn-duo">2人対戦（同じ端末）</button>
-      <button class="big-btn online" id="btn-online">オンライン対戦（ルームコード）</button>
+      <button class="big-btn online" id="btn-online">オンライン対戦</button>
       <button class="menu-sub menu-tut" id="btn-tutorial">チュートリアル（はじめての人へ）</button>
       <button class="menu-sub" id="btn-rules">ルール</button>
       <button class="menu-sub" id="btn-cards">カード一覧</button>
@@ -4508,26 +4508,29 @@ setTimeout(function(){
   });
 },600);
 
-/* ================= online (room code) =================
-   ホスト（ルーム作成者）のブラウザが進行の正。ゲストは操作を送り、
-   ホストが実行して状態を送り返す。相手の手札・山札の中身は送らない。 */
+/* ================= online (room code / random match) =================
+   ホスト（ルーム作成者／ランダムマッチで先に待っていた側）のブラウザが
+   進行の正。ゲストは操作を送り、ホストが実行して状態を送り返す。
+   相手の手札・山札の中身は送らない。 */
 var NET={active:false,idx:0,code:"",token:"",names:["プレイヤー1","プレイヤー2"],
   es:null,started:false,peerConnected:false,modalSeq:0,pendingModal:null,
-  intentQueue:[],processing:false,stateTimer:null,leaving:false,waitText:""};
+  intentQueue:[],processing:false,stateTimer:null,leaving:false,waitText:"",
+  random:false,queue:null};
 function netIsGuest(){return NET.active&&NET.idx===1;}
 function netIsHost(){return NET.active&&NET.idx===0;}
+function netLabel(){return NET.random?"ランダムマッチ":"ルーム "+NET.code;}
 function netStatus(text){
   var el=document.getElementById("net-status");if(!el)return;
   if(!NET.active){el.hidden=true;return;}
   el.hidden=false;
-  el.textContent=text||("ルーム "+NET.code+(NET.peerConnected?"":" ／ 相手の接続待ち…"));
+  el.textContent=text||(netLabel()+(NET.peerConnected?"":" ／ 相手の接続待ち…"));
 }
 function netRenderStatus(){
   if(!NET.active)return;
   if(NET.waitText){netStatus(NET.waitText);return;}
   if(!NET.peerConnected){netStatus();return;}
   if(G&&G.mode==="online"&&!G.battleOver)
-    netStatus("ルーム "+NET.code+" ／ "+(G.turn===NET.idx?"あなたのターン":"相手のターン"));
+    netStatus(netLabel()+" ／ "+(G.turn===NET.idx?"あなたのターン":"相手のターン"));
   else netStatus();
 }
 function render(){
@@ -4769,8 +4772,10 @@ function netShowLobby(){
   m.innerHTML='<div class="modal-head"><button class="back-btn" id="net-back">← 戻る</button>'
     +'<h2>オンライン対戦</h2></div>'
     +'<div class="modal-body">'
-    +'<p>別々の端末で対戦できるよ。片方がルームを作ってコードを伝え、もう片方がコードを入れて入る形。</p>'
+    +'<p>別々の端末で対戦できるよ。知らない相手と当たるランダムマッチと、コードを伝えて入るルーム対戦があるよ。</p>'
     +'<p><label>名前 <input id="net-name" maxlength="12" value="'+esc(savedName)+'" placeholder="名前（省略可）" style="font-size:1.1em;padding:.3em;width:60%"></label></p>'
+    +'<div class="mbtns"><button class="primary" id="net-random">ランダムマッチ（相手を探す）</button></div>'
+    +'<p style="margin-top:1em">友だちと対戦する場合はこちら。片方がルームを作ってコードを伝え、もう片方がコードを入れて入る形。</p>'
     +'<div class="mbtns"><button class="primary" id="net-create">ルームを作る</button></div>'
     +'<p style="margin-top:1em"><label>ルームコード <input id="net-code" maxlength="6" value="'+esc(preset)+'" placeholder="ABC123" style="font-size:1.3em;padding:.3em;width:8em;text-transform:uppercase"></label></p>'
     +'<div class="mbtns"><button class="primary" id="net-join">コードで入る</button></div>'
@@ -4784,6 +4789,10 @@ function netShowLobby(){
     localStorage.setItem("robot-name",v);return v;
   };
   var err=function(t){document.getElementById("net-error").textContent=t;};
+  document.getElementById("net-random").onclick=function(){
+    err("相手を探してるよ…");
+    netRandomJoin(nameOf(),err);
+  };
   document.getElementById("net-create").onclick=function(){
     err("ルームを作ってるよ…");
     fetch("/api/rooms",{method:"POST",headers:{"Content-Type":"application/json"},
@@ -4808,15 +4817,113 @@ function netShowLobby(){
       }).catch(function(){err("サーバーにつながらなかったよ");});
   };
 }
-function netEnterRoom(d,closeLobby){
+/* ---- random match queue ---- */
+function netRandomPost(path,body){
+  return fetch(path,{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify(body)}).then(function(r){return r.json();});
+}
+function netRandomJoin(name,err){
+  if(NET.queue||NET.active)return;
+  NET.queue={ticket:null,name:name,cancelled:false,polling:false,timer:null,clock:null,startedAt:Date.now()};
+  netRandomPost("/api/random/join",{name:name}).then(function(d){
+    if(!NET.queue||NET.queue.cancelled)return;
+    if(d.status==="matched"){NET.queue=null;netEnterRoom(d,null,{random:true});return;}
+    if(d.status==="waiting"&&d.ticket){NET.queue.ticket=d.ticket;netRandomShowWaiting();return;}
+    NET.queue=null;if(err)err(d.error||"相手探しに失敗したよ");
+  }).catch(function(){
+    if(NET.queue&&!NET.queue.cancelled)NET.queue=null;
+    if(err)err("サーバーにつながらなかったよ");
+  });
+}
+function netRandomShowWaiting(){
+  var m=document.getElementById("modal");m.className="basic-modal";
+  m.innerHTML='<div class="modal-head"><h2>ランダムマッチ</h2></div>'
+    +'<div class="modal-body"><p style="font-size:1.3em;text-align:center">相手を探してるよ…</p>'
+    +'<p style="text-align:center">待ち時間 <span id="net-queue-time">0</span>秒</p>'
+    +'<p>相手が見つかったら自動で対戦が始まるよ。この画面のまま待っててね。</p>'
+    +'</div><div class="mbtns"><button id="net-queue-cancel">キャンセル</button></div>';
+  document.getElementById("overlay").style.display="flex";
+  document.getElementById("net-queue-cancel").onclick=function(){netRandomCancel();};
+  var q=NET.queue;
+  q.clock=setInterval(function(){
+    var el=document.getElementById("net-queue-time");
+    if(el)el.textContent=Math.floor((Date.now()-q.startedAt)/1000);
+  },500);
+  q.timer=setInterval(netRandomPoll,800);
+}
+function netRandomStopQueue(){
+  var q=NET.queue;NET.queue=null;
+  if(q){clearInterval(q.timer);clearInterval(q.clock);}
+  return q;
+}
+function netRandomPoll(){
+  var q=NET.queue;
+  if(!q||q.cancelled||q.polling||!q.ticket)return;
+  q.polling=true;
+  netRandomPost("/api/random/status",{ticket:q.ticket}).then(function(d){
+    q.polling=false;
+    if(NET.queue!==q||q.cancelled)return;
+    if(d.status==="matched"){
+      netRandomStopQueue();
+      netEnterRoom(d,null,{random:true});
+    }else if(d.status==="expired"){
+      /* 待ち合わせが切れた（画面を離れてた等）ら、そのまま探し直す */
+      q.ticket=null;
+      netRandomPost("/api/random/join",{name:q.name}).then(function(d2){
+        if(NET.queue!==q||q.cancelled)return;
+        if(d2.status==="matched"){netRandomStopQueue();netEnterRoom(d2,null,{random:true});}
+        else if(d2.ticket)q.ticket=d2.ticket;
+      }).catch(function(){});
+    }
+  }).catch(function(){q.polling=false;});
+}
+function netRandomCancel(){
+  var q=NET.queue;
+  if(!q)return;
+  q.cancelled=true;
+  netRandomStopQueue();
+  document.getElementById("overlay").style.display="none";
+  if(!q.ticket)return;
+  var cancel=function(){
+    return netRandomPost("/api/random/cancel",{ticket:q.ticket});
+  };
+  cancel().catch(cancel).then(function(d){
+    /* ちょうど相手が見つかっていたら、相手を置き去りにしないよう
+       一度入ってから退出して相手に知らせる */
+    if(d&&d.status==="matched"){
+      netEnterRoom(d,null,{random:true,silent:true});
+      netLeave();
+    }
+  }).catch(function(){});
+}
+function netEnterRoom(d,closeLobby,opts){
+  opts=opts||{};
   NET.active=true;NET.idx=d.idx;NET.code=d.code;NET.token=d.token;
   NET.started=false;NET.leaving=false;NET.waitText="";
+  NET.random=!!opts.random;NET.peerConnected=false;
+  NET.pendingModal=null;NET.intentQueue=[];
   NET.names[d.idx]=localStorage.getItem("robot-name")||("プレイヤー"+(d.idx+1));
-  localStorage.setItem("robot-token-"+d.code,d.token);
-  history.replaceState(null,"","?room="+d.code);
+  if(NET.random)history.replaceState(null,"",location.pathname);
+  else{
+    localStorage.setItem("robot-token-"+d.code,d.token);
+    history.replaceState(null,"","?room="+d.code);
+  }
   if(closeLobby)closeLobby();
   netConnect();
-  if(d.idx===0){
+  if(opts.silent){
+    /* キャンセル直後の退出通知用：画面は出さない */
+  }else if(NET.random){
+    var m2=document.getElementById("modal");m2.className="basic-modal";
+    m2.innerHTML='<div class="modal-head"><h2>ランダムマッチ</h2></div>'
+      +'<div class="modal-body"><p style="font-size:1.3em;text-align:center">相手が見つかったよ！</p>'
+      +'<p style="text-align:center">対戦開始を待ってるよ…</p>'
+      +'</div><div class="mbtns"><button id="net-wait-cancel">やめる</button></div>';
+    document.getElementById("overlay").style.display="flex";
+    document.getElementById("net-wait-cancel").onclick=function(){
+      document.getElementById("overlay").style.display="none";netLeave();
+    };
+    netStatus("ランダムマッチ ／ 対戦開始を待ってるよ…");
+  }else if(d.idx===0){
     var m=document.getElementById("modal");m.className="basic-modal";
     m.innerHTML='<div class="modal-head"><h2>ルームコード</h2></div>'
       +'<div class="modal-body"><p style="font-size:2.2em;text-align:center;letter-spacing:.15em"><b>'+esc(d.code)+'</b></p>'
@@ -4890,6 +4997,8 @@ function netOnMsg(msg){
       G=msg.state;
       document.getElementById("menu").style.display="none";
       document.getElementById("game").style.display="flex";
+      if(!NET.started&&document.getElementById("net-wait-cancel"))
+        document.getElementById("overlay").style.display="none";
       NET.started=true;
       render();
     }
@@ -4923,10 +5032,12 @@ function netOnMsg(msg){
   }
 }
 function netLeave(){
+  if(NET.queue)netRandomCancel();
   if(!NET.active||NET.leaving)return;
   NET.leaving=true;
   netSend({type:"leave"});
   NET.active=false;NET.started=false;NET.waitText="";NET.pendingModal=null;
+  NET.random=false;NET.peerConnected=false;
   if(NET.es)NET.es.close();
   netStatus();
 }
