@@ -1,0 +1,12 @@
+# Render Blueprint（任意）。Dashboardで手動作成しても同じ設定になります。
+services:
+  - type: web
+    name: robot-card-game-online
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
