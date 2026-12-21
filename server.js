@@ -84,9 +84,9 @@ function createRoom(hostName, guestName) {
   const room = {
     code, createdAt: Date.now(), lastActive: Date.now(),
     players: [
-      { token: crypto.randomBytes(18).toString("hex"), name: cleanName(hostName, "プレイヤー1"), clients: new Set() },
+      { token: crypto.randomBytes(18).toString("hex"), name: cleanName(hostName, "プレイヤー1"), clients: new Set(), seenSeqs: new Set() },
       guestName == null ? null
-        : { token: crypto.randomBytes(18).toString("hex"), name: cleanName(guestName, "プレイヤー2"), clients: new Set() },
+        : { token: crypto.randomBytes(18).toString("hex"), name: cleanName(guestName, "プレイヤー2"), clients: new Set(), seenSeqs: new Set() },
     ],
   };
   rooms.set(code, room);
@@ -217,7 +217,7 @@ const server = http.createServer(async (req, res) => {
         }
         if (room.players[1]) { sendJson(res, 409, { error: "このルームはもう2人いるよ" }); return; }
         const token = crypto.randomBytes(18).toString("hex");
-        room.players[1] = { token, name: cleanName(body.name, "プレイヤー2"), clients: new Set() };
+        room.players[1] = { token, name: cleanName(body.name, "プレイヤー2"), clients: new Set(), seenSeqs: new Set() };
         room.lastActive = Date.now();
         broadcastPresence(room);
         sendJson(res, 200, { code, token, idx: 1 });
@@ -255,10 +255,22 @@ const server = http.createServer(async (req, res) => {
         if (idx < 0) { sendJson(res, 403, { error: "参加者ではないよ" }); return; }
         const msg = body.msg;
         if (!msg || typeof msg.type !== "string") { sendJson(res, 400, { error: "bad msg" }); return; }
+        // クライアントの再送（届いたのに応答が失われた場合）で
+        // 操作や選択回答が二重に届かないよう、_seq で重複を捨てる。
+        if (typeof msg._seq === "number") {
+          const seen = room.players[idx].seenSeqs;
+          if (seen.has(msg._seq)) { sendJson(res, 200, { ok: true, delivered: 0, duplicate: true }); return; }
+          seen.add(msg._seq);
+          if (seen.size > 300) seen.delete(seen.values().next().value);
+        }
         room.lastActive = Date.now();
         const other = room.players[1 - idx];
         let delivered = 0;
         if (other) other.clients.forEach((c) => { sseSend(c, "msg", msg); delivered++; });
+        // 退出は対戦の終了。ルームを閉じて、後からコードで入った人が
+        // 誰もいないルームで待ち続けないようにする（リロード再接続は
+        // leave を送らないので影響しない）。
+        if (msg.type === "leave") rooms.delete(code);
         sendJson(res, 200, { ok: true, delivered });
         return;
       }
