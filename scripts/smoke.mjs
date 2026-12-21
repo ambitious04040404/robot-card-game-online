@@ -86,6 +86,16 @@ try {
     html.includes("s.weakMode=false;") &&
     !html.includes('netSendIntent({fn:"weakMode"') &&
     html.includes("G.weakMode=localWeakMode&&G.turn===NET.idx&&!G.battleOver;"));
+  check("試合中のログが見切れない（上部バー収まり＋ログ枠は本文だけスクロール）",
+    html.includes("#topbar .supply-pill{flex:0 1 auto;min-width:0") &&
+    html.includes('showInfo("ログ",logHTML(),"info-modal log-modal")') &&
+    html.includes("#modal.log-modal,#modal.discard-modal{") &&
+    html.includes("body.scrollTop=body.scrollHeight"));
+  check("使い終わったカード（捨て札）が見れる（両者・場一覧にも表示）",
+    html.includes("data-discard-view") &&
+    html.includes("function openDiscard(idx)") &&
+    html.includes("function discardRowsHTML(p)") &&
+    html.includes("の捨て札（使い終わったカード "));
   check("最新ルール文言（欲張りアーム0/水鉄砲裏向き/予備バッテリー2）",
     html.includes("欲張りアーム") && html.includes("裏向き") && html.includes("付けるエネルギー2"));
   const img = await fetch(base + "/assets/cards/watergun.webp");
