@@ -60,14 +60,11 @@ try {
     html.includes('id="turn-order"') && html.includes("先攻！") &&
     html.includes("後攻！") && html.includes("turnOrderSeq") &&
     html.includes("fxTurnOrder(firstPlayer,battle)"));
-  check("試合開始演出（マッチ最初に1回、先攻/後攻演出の後、オンライン同期）",
-    html.includes('id="match-intro"') && html.includes("試合開始！") &&
-    html.includes("matchIntroSeq") && html.includes("fxMatchStart()") &&
-    html.includes("showMatchIntro") &&
-    html.indexOf("fxTurnOrder(firstPlayer,G.battle);") <
-      html.indexOf("fxMatchStart();") &&
-    html.indexOf("fxMatchStart();") <
-      html.indexOf("marketMs+TURN_ORDER_MS+matchMs"));
+  check("試合開始の単独演出なし（先攻/後攻演出に統合・少し長め）",
+    !html.includes('id="match-intro"') && !html.includes("fxMatchStart") &&
+    !html.includes("matchIntroSeq") &&
+    html.includes("試合開始！　第1戦") &&
+    html.includes("TURN_ORDER_MS=REDUCED?1150:1980"));
   check("ランダム5種類演出（対戦開始時、先攻/後攻演出の前、オンライン同期）",
     html.includes('id="market-reveal"') && html.includes("今回のランダム5種類！") &&
     html.includes("fxMarketReveal(G.market.items)") &&
