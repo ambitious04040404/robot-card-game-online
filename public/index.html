@@ -1737,6 +1737,48 @@
     #topbar .pill,#topbar .icon-btn{padding:2px 4px}
     #topbar .supply-pill{padding:2px 5px}
   }
+  /* ---------- log / used cards: always reachable, never clipped ----------
+     A clear 捨て札を見る button sits in the hand label row (the row
+     had empty space in the middle) and opens BOTH players' used
+     cards; each fighter panel's discard count is now an obvious
+     orange button too. The log list is numbered with an end marker
+     so the latest line is visibly the last one, and both viewers
+     refresh in place while open (see refreshInfoViewer), so opening
+     them during the opponent's turn never shows a stale, cut-off
+     snapshot. Topbar spacing also tightens by board width in the
+     rotated portrait board (its width is the viewport height), so
+     ログ / 場一覧 stay whole on shorter phones. */
+  #hand-title{flex:0 1 auto;min-width:0;white-space:nowrap;
+    overflow:hidden;text-overflow:ellipsis}
+  /* online only: the net-status pill is extra width the prototype
+     does not have; let it shrink with an ellipsis (like the supply
+     pill) so ログ / 場一覧 / メニュー stay whole at 667px wide */
+  #topbar #net-status{flex:0 1 auto;min-width:0;overflow:hidden;
+    text-overflow:ellipsis}
+  .discard-all-btn{flex:none;background:var(--panel);
+    border:2px solid var(--orange);color:var(--ink);border-radius:999px;
+    padding:2px 12px;font-size:12.5px;font-weight:800;white-space:nowrap;
+    box-shadow:var(--shadow);min-height:0;line-height:1.5}
+  .discard-all-btn:active{transform:translateY(1px);box-shadow:none}
+  #game.tut-on .discard-all-btn{pointer-events:none;opacity:.45}
+  button.count.discard-count{border:2px solid var(--orange);
+    background:var(--panel2);color:var(--ink);font-weight:800}
+  .log-list div.log-entry{display:flex;gap:8px;align-items:flex-start}
+  .log-list .log-no{flex:none;min-width:2.2ch;text-align:right;
+    color:var(--sub);font-size:.85em;line-height:1.7}
+  .log-list .log-text{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
+  .log-list div.log-entry.latest{border-color:var(--teal);
+    background:var(--panel2)}
+  .log-end{text-align:center;color:var(--sub);font-weight:800;
+    font-size:12.5px;margin:8px 0 2px}
+  #modal.log-modal .modal-body,#modal.discard-modal .modal-body{
+    overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+  @media (orientation:landscape) and (max-width:760px),
+         (orientation:portrait) and (max-height:760px){
+    #topbar{gap:3px;font-size:10.5px}
+    #topbar .pill,#topbar .icon-btn{padding:2px 5px}
+    .discard-all-btn{font-size:11px;padding:1px 9px}
+  }
 </style>
 </head>
 <body>
@@ -1780,7 +1822,7 @@
     </div>
     <div id="bottom">
       <div id="hand-wrap">
-        <div id="hand-label"><span id="hand-title">手札</span><span id="energy-info"></span></div>
+        <div id="hand-label"><span id="hand-title">手札</span><button type="button" class="discard-all-btn" id="btn-discard-all" aria-label="使い終わったカード（両者の捨て札）を見る">捨て札を見る</button><span id="energy-info"></span></div>
         <div id="hand"></div>
       </div>
       <div id="actions">
@@ -2467,6 +2509,7 @@ var G = null;
 var TUT = null; /* tutorial state, null outside the tutorial */
 var scatter = true; /* 負けたら未装着装備が散らかる（初期ON、画面のボタンで切替可） */
 var modalResolve = null;
+var infoViewer = null; /* open log / discard viewer {kind,idx,sig}, refreshed live by render() */
 
 function newPlayer(name,isCPU){
   return {name:name,isCPU:isCPU,hp:3,deck:[],hand:[],discard:[],pending:[],sealed:[],
@@ -3759,11 +3802,33 @@ function fitNames(root){
     }
   });
 }
-/* the log is not shown during play; it opens from the ログ button */
+/* the log is not shown during play; it opens from the ログ button.
+   Numbered old-to-new with an end marker, so the latest line is
+   visibly complete (nothing hides below the frame), and the viewer
+   refreshes live while open during the opponent's turn. Online the
+   guest's G is replaced wholesale on each host state broadcast and
+   render() runs right after, so the same refresh covers host and
+   guest (both discards and the log are in the broadcast state;
+   only the host's hand/deck contents are masked). */
 function logHTML(){
   if(!G||!G.log.length)return '<p class="field-empty">まだログはないよ</p>';
-  return '<div class="log-list">'+G.log.map(function(m){
-    return '<div class="log-entry">'+esc(m)+"</div>";}).join("")+"</div>";
+  return '<p class="field-counts">古い順・一番下が最新（全'+G.log.length+'件）</p>'
+    +'<div class="log-list">'+G.log.map(function(m,i){
+      return '<div class="log-entry'+(i===G.log.length-1?" latest":"")+'">'
+        +'<span class="log-no">'+(i+1)+'</span>'
+        +'<span class="log-text">'+esc(m)+"</span></div>";}).join("")+"</div>"
+    +'<p class="log-end">― 最新はここまで ―</p>';
+}
+function openLog(){
+  if(!G)return;
+  showInfo("ログ（全"+G.log.length+"件）",logHTML(),
+    "info-modal log-modal",{kind:"log"});
+  refreshInfoViewer(); /* pin the signature to what is on screen now,
+    so the first new line after opening is not swallowed */
+  var body=document.querySelector("#modal .modal-body");
+  if(body)requestAnimationFrame(function(){
+    body.scrollTop=body.scrollHeight; /* latest in view; scroll up for all */
+  });
 }
 /* 使い終わったカード（捨て札）: both players' piles are public, so
    either can be opened any time from the 捨て札 count in the fighter
@@ -3794,8 +3859,59 @@ function discardHTML(idx){
 }
 function openDiscard(idx){
   if(!G||!G.players[idx])return;
-  showInfo(G.players[idx].name+"の捨て札",discardHTML(idx),
-    "info-modal discard-modal");
+  showInfo(G.players[idx].name+"の捨て札（使い終わったカード）",discardHTML(idx),
+    "info-modal discard-modal",{kind:"discard",idx:idx});
+  refreshInfoViewer(); /* pin the signature; see openLog */
+}
+/* both players' used cards in one place, from the 捨て札を見る
+   button in the hand label row */
+function discardAllHTML(){
+  return G.players.map(function(p,idx){
+    return '<div class="rule-h">'+esc(p.name)+'の捨て札（使い終わったカード '
+      +p.discard.length+'枚）</div>'+discardRowsHTML(p);
+  }).join("");
+}
+function openDiscardAll(){
+  if(!G)return;
+  showInfo("使い終わったカード（捨て札）",discardAllHTML(),
+    "info-modal discard-modal",{kind:"discardAll"});
+  refreshInfoViewer(); /* pin the signature; see openLog */
+}
+/* keep an open log / discard viewer current while the opponent is
+   still moving: rebuild only when its contents actually changed,
+   keep the reader's scroll place, and stick the log to the latest
+   line only if they were already at the bottom */
+function refreshInfoViewer(){
+  if(!infoViewer||!G)return;
+  var overlay=document.getElementById("overlay");
+  if(overlay.style.display!=="flex")return;
+  var sig,html,title;
+  if(infoViewer.kind==="log"){
+    sig="log:"+G.log.length+":"+(G.log[G.log.length-1]||"");
+    html=logHTML();title="ログ（全"+G.log.length+"件）";
+  }else if(infoViewer.kind==="discard"){
+    var p=G.players[infoViewer.idx];if(!p)return;
+    sig="discard:"+infoViewer.idx+":"+p.discard.join(",");
+    html=discardHTML(infoViewer.idx);
+    title=p.name+"の捨て札（使い終わったカード）";
+  }else{
+    sig="discardAll:"+G.players.map(function(p){return p.discard.join(",");}).join("|");
+    html=discardAllHTML();title="使い終わったカード（捨て札）";
+  }
+  if(sig===infoViewer.sig)return;
+  var first=infoViewer.sig===null;
+  infoViewer.sig=sig;
+  if(first)return; /* just opened with this content; nothing to rebuild */
+  var m=document.getElementById("modal");
+  var body=m.querySelector(".modal-body");
+  var head=m.querySelector(".modal-head h2");
+  if(!body)return;
+  var atBottom=body.scrollHeight-body.scrollTop-body.clientHeight<48;
+  var keepTop=body.scrollTop;
+  body.innerHTML=html;
+  if(head)head.textContent=title;
+  body.scrollTop=(infoViewer.kind==="log"&&atBottom)
+    ? body.scrollHeight : keepTop;
 }
 function renderLocal(){
   if(!G)return;
@@ -3811,6 +3927,9 @@ function renderLocal(){
   var human=isHumanTurn();
   document.getElementById("pick-info").textContent=human?
     " ／ 拾える回数：あと"+Math.max(0,G.pickLimit-G.picksUsed)+"回":"";
+  var discardAllBtn=document.getElementById("btn-discard-all");
+  if(discardAllBtn)discardAllBtn.textContent="捨て札を見る（"
+    +(G.players[0].discard.length+G.players[1].discard.length)+"枚）";
   document.getElementById("cat-legend").innerHTML=GROUP_ORDER.map(function(g){
     return '<span class="cat-tag '+g+'">'+GROUP_NAME[g]+'</span>';}).join("");
   /* tiles show cost / icon / name / category / stock only (effect text
@@ -3908,6 +4027,7 @@ function renderLocal(){
     :"ガラクタ投げ "+energyUse(1)+(myTurn&&p.charge?" やる気+"+p.charge:"");
   endBtn.disabled=!myTurn;
   fitNames(document.getElementById("game"));
+  refreshInfoViewer();
   if(TUT)tutHighlight();
   if(G.lastHit>=0){var lh=G.lastHit;setTimeout(function(){if(G&&G.lastHit===lh)G.lastHit=-1;},400);}
 }
@@ -3918,6 +4038,7 @@ function showModalChoice(title,bodyHTML,buttons,back,cls){
      value. Omit it for mandatory choices that must be answered.
      cls adds a variant class (battle-modal: the small battle-end pop). */
   return new Promise(function(resolve){
+    infoViewer=null; /* a choice pop replaces any open log / discard viewer */
     modalResolve=resolve;
     var m=document.getElementById("modal");
     m.className="choice-modal"+(cls?" "+cls:"");
@@ -4087,6 +4208,7 @@ function openBasicPicker(preselectWeakId,onBack){
   if(!basicComboAvailable())return;
   var sel=[]; /* 選んだ基本カードid（同じ種類2枚も可） */
   var weakSel=preselectWeakId?[preselectWeakId]:[]; /* 選んだ候補0.5のid（別種類で最大2枚） */
+  infoViewer=null;
   var m=document.getElementById("modal");m.className="basic-modal";
   function goBack(){
     if(onBack&&G)onBack();
@@ -4164,7 +4286,9 @@ function openBasicPicker(preselectWeakId,onBack){
   document.getElementById("overlay").style.display="flex";
   draw();fitNames(m);
 }
-function showInfo(title,html,cls){
+function showInfo(title,html,cls,viewer){
+  infoViewer=viewer||null;
+  if(infoViewer)infoViewer.sig=null; /* first render() after opening fills it */
   var m=document.getElementById("modal");m.className=cls||"info-modal";
   m.innerHTML='<div class="modal-head"><button class="back-btn" id="info-back">← 戻る</button>'
     +"<h2>"+esc(title)+"</h2></div>"
@@ -4173,6 +4297,7 @@ function showInfo(title,html,cls){
   document.getElementById("overlay").style.display="flex";
   fitNames(m);
   var close=function(){
+    infoViewer=null;
     document.getElementById("overlay").style.display="none";
   };
   document.getElementById("info-close").onclick=close;
@@ -4318,6 +4443,7 @@ function goMenu(){
   marketRevealToken++;clearTimeout(marketRevealTimer);hideMarketReveal();
   if(typeof netLeave==="function")netLeave();
   tutClear();
+  infoViewer=null;
   G=null;
   document.getElementById("game").style.display="none";
   document.getElementById("menu").style.display="flex";
@@ -4789,14 +4915,8 @@ document.getElementById("btn-cards").onclick=function(){showInfo("カード一�
 document.getElementById("btn-field").onclick=function(){
   if(G)showInfo("場のカード一覧",fieldHTML(),"field-modal");
 };
-document.getElementById("btn-log").onclick=function(){
-  if(!G)return;
-  showInfo("ログ",logHTML(),"info-modal log-modal");
-  var body=document.querySelector("#modal .modal-body");
-  if(body)requestAnimationFrame(function(){
-    body.scrollTop=body.scrollHeight; /* latest in view; scroll up for all */
-  });
-};
+document.getElementById("btn-log").onclick=function(){openLog();};
+document.getElementById("btn-discard-all").onclick=function(){openDiscardAll();};
 document.getElementById("btn-quit").onclick=function(){
   showModalChoice("メニューに戻る？","<p>今の対戦は終わりになるよ。</p>",
     [{label:"メニューに戻る",value:"yes",cls:"warn"},{label:"対戦を続ける",value:"no",cls:"primary"}],
@@ -5399,6 +5519,7 @@ function netOnMsg(msg){
     else if(msg.type==="picker"){
       if(msg.id!=null&&(msg.id<NET.maxModalId||msg.id<=NET.closedModalId))return;
       if(msg.id!=null){NET.maxModalId=Math.max(NET.maxModalId,msg.id);NET.currentModalId=msg.id;}
+      infoViewer=null; /* a picker replaces any open log / discard viewer */
       var m=document.getElementById("modal");m.className="basic-modal";
       m.innerHTML=msg.html;
       document.getElementById("overlay").style.display="flex";
