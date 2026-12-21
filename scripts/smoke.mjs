@@ -79,6 +79,13 @@ try {
     html.includes("msg.id<=NET.closedModalId"));
   check("オンライン送信は直列化（状態・選択肢・操作の到着順を保つ）",
     html.includes("NET.sendChain=(NET.sendChain||Promise.resolve()).then(send,send)"));
+  check("相手ターンに手札が捨てる対象に見えない（weakModeは端末ローカル・自分のターンだけ表示）",
+    html.includes("var weakPick=myTurn&&G.weakMode;") &&
+    html.includes('(weakPick?" weakpick":"")') &&
+    html.includes('weakBtn.innerHTML=weakPick?"捨てるカードを選んで！"') &&
+    html.includes("s.weakMode=false;") &&
+    !html.includes('netSendIntent({fn:"weakMode"') &&
+    html.includes("G.weakMode=localWeakMode&&G.turn===NET.idx&&!G.battleOver;"));
   check("最新ルール文言（欲張りアーム0/水鉄砲裏向き/予備バッテリー2）",
     html.includes("欲張りアーム") && html.includes("裏向き") && html.includes("付けるエネルギー2"));
   const img = await fetch(base + "/assets/cards/watergun.webp");
