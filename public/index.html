@@ -4753,7 +4753,7 @@ setTimeout(function(){
    相手の手札・山札の中身は送らない。 */
 var NET={active:false,idx:0,code:"",token:"",names:["プレイヤー1","プレイヤー2"],
   es:null,started:false,peerConnected:false,modalSeq:0,pendingModal:null,
-  intentQueue:[],processing:false,stateTimer:null,leaving:false,waitText:"",
+  intentQueue:[],processing:false,stateTimer:null,leaving:false,waitText:"",sendChain:null,
   random:false,queue:null,lastTurnOrderKey:"",lastMarketKey:"",
   currentModalId:null,maxModalId:0,closedModalId:0};
 function netIsGuest(){return NET.active&&NET.idx===1;}
@@ -4795,10 +4795,25 @@ function netBroadcastState(){
 }
 function netSend(msg){
   if(!NET.active)return Promise.resolve(false);
-  return fetch("/api/rooms/"+NET.code+"/msg",{method:"POST",
-    headers:{"Content-Type":"application/json"},
-    body:JSON.stringify({token:NET.token,msg:msg})})
-    .then(function(r){return r.ok;}).catch(function(){return false;});
+  /* 送信を直列化して到着順を送った順に保つ。並行fetchだと
+     状態・選択肢・操作の順序が入れ替わり、古い状態で盤面が
+     巻き戻ったり、操作が逆順に実行されたりする（2戦目へ進めない
+     不具合もこの順序入れ替わりが原因だった）。宛先は呼び出し時点の
+     ルームに固定し、退出後に次のルームへ漏れないようにする。
+     1件が固まっても全体が止まらないよう10秒で打ち切る。 */
+  var code=NET.code,token=NET.token;
+  var send=function(){
+    var ctrl=(typeof AbortController!=="undefined")?new AbortController():null;
+    var timer=ctrl?setTimeout(function(){ctrl.abort();},10000):null;
+    return fetch("/api/rooms/"+code+"/msg",{method:"POST",
+      headers:{"Content-Type":"application/json"},
+      signal:ctrl?ctrl.signal:undefined,
+      body:JSON.stringify({token:token,msg:msg})})
+      .then(function(r){if(timer)clearTimeout(timer);return r.ok;})
+      .catch(function(){if(timer)clearTimeout(timer);return false;});
+  };
+  NET.sendChain=(NET.sendChain||Promise.resolve()).then(send,send);
+  return NET.sendChain;
 }
 function netSendIntent(intent){
   if(netIsGuest())netSend({type:"intent",intent:intent});
