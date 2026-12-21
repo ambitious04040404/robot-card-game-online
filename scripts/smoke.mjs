@@ -1,4 +1,5 @@
 // サーバーAPIのスモークテスト: ルーム作成→参加→SSE中継（意図・状態・モーダル回答）
+// ＋ランダムマッチ（待ち合わせ→自動マッチ→キャンセル）
 import { spawn } from "node:child_process";
 
 const PORT = 3199;
@@ -51,6 +52,8 @@ try {
   const top = await fetch(base + "/");
   const html = await top.text();
   check("トップページ配信", top.ok && html.includes("オンライン対戦"));
+  check("ランダムマッチ入口（ルームコードも残る）",
+    html.includes("ランダムマッチ") && html.includes("ルームを作る") && html.includes("コードで入る"));
   check("最新ルール文言（欲張りアーム0/水鉄砲裏向き/予備バッテリー2）",
     html.includes("欲張りアーム") && html.includes("裏向き") && html.includes("付けるエネルギー2"));
   const img = await fetch(base + "/assets/cards/watergun.webp");
@@ -87,6 +90,42 @@ try {
   const rejoin = (await post(`/api/rooms/${host.code}/join`, { token: guest.token })).json;
   check("トークン再接続", rejoin.idx === 1 && rejoin.rejoined === true);
   c1.abort(); c2.abort();
+
+  // ランダムマッチ: 先に待った側がホスト、後から来た側がゲストで自動マッチ
+  const q1 = (await post("/api/random/join", { name: "先待ち" })).json;
+  check("ランダムマッチ待ち合わせ", q1.status === "waiting" && !!q1.ticket);
+  const q1status = (await post("/api/random/status", { ticket: q1.ticket })).json;
+  check("待ち合わせ中ステータス", q1status.status === "waiting");
+  const q2 = (await post("/api/random/join", { name: "後から" })).json;
+  check("ランダムマッチ成立（後から側がゲスト）",
+    q2.status === "matched" && q2.idx === 1 && !!q2.code && !!q2.token);
+  const q1matched = (await post("/api/random/status", { ticket: q1.ticket })).json;
+  check("待ち側もマッチを知る（ホスト・同じルーム）",
+    q1matched.status === "matched" && q1matched.idx === 0 && q1matched.code === q2.code);
+  const rEvents1 = [], rEvents2 = [];
+  const rc1 = listenEvents(q1matched.code, q1matched.token, rEvents1);
+  const rc2 = listenEvents(q2.code, q2.token, rEvents2);
+  await sleep(300);
+  check("ランダムマッチ相手の接続通知（自動開始のきっかけ）",
+    rEvents1.some((e) => e.ev === "presence" && e.data.players[1]?.connected === true &&
+      e.data.players[1]?.name === "後から"));
+  await post(`/api/rooms/${q2.code}/msg`,
+    { token: q2.token, msg: { type: "intent", intent: { fn: "doDraw" } } });
+  await sleep(200);
+  check("ランダムマッチでも中継が効く",
+    rEvents1.some((e) => e.ev === "msg" && e.data.type === "intent"));
+  rc1.abort(); rc2.abort();
+
+  // キャンセルした待ち手とは組まない
+  const q3 = (await post("/api/random/join", { name: "やめる人" })).json;
+  const q3cancel = (await post("/api/random/cancel", { ticket: q3.ticket })).json;
+  check("待ち合わせキャンセル", q3.status === "waiting" && q3cancel.status === "cancelled");
+  const q4 = (await post("/api/random/join", { name: "次の人" })).json;
+  check("キャンセル済みとはマッチしない", q4.status === "waiting");
+  const q4cancel = (await post("/api/random/cancel", { ticket: q4.ticket })).json;
+  check("キャンセル後始末", q4cancel.status === "cancelled");
+  const qBad = await post("/api/random/status", { ticket: "no-such-ticket" });
+  check("不明チケットは失効扱い", qBad.status === 404 && qBad.json.status === "expired");
 } finally {
   server.kill();
 }
