@@ -77,6 +77,8 @@ try {
     html.includes('netSend({type:"modalClose",id:id})') &&
     html.includes("NET.currentModalId!==msg.id") &&
     html.includes("msg.id<=NET.closedModalId"));
+  check("オンライン送信は直列化（状態・選択肢・操作の到着順を保つ）",
+    html.includes("NET.sendChain=(NET.sendChain||Promise.resolve()).then(send,send)"));
   check("最新ルール文言（欲張りアーム0/水鉄砲裏向き/予備バッテリー2）",
     html.includes("欲張りアーム") && html.includes("裏向き") && html.includes("付けるエネルギー2"));
   const img = await fetch(base + "/assets/cards/watergun.webp");
