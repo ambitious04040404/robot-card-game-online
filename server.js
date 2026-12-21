@@ -1,9 +1,10 @@
 "use strict";
 /**
- * ポンコツロボット（仮）オンライン対戦 — Render等に載せられる単体Nodeサーバー。
+ * ガラクタパーツ大戦オンライン対戦 — Render等に載せられる単体Nodeサーバー。
  * 依存パッケージなし（Node標準モジュールのみ）。
- * ホスト（ルーム作成者）のブラウザがゲーム進行の正となり、サーバーは
- * ルームコードによる2人のマッチングと、状態・操作・選択肢の中継だけを行う。
+ * ホスト（ルーム作成者／ランダムマッチで先に待っていた側）のブラウザが
+ * ゲーム進行の正となり、サーバーはルームコード・ランダムマッチによる
+ * 2人のマッチングと、状態・操作・選択肢の中継だけを行う。
  */
 const http = require("node:http");
 const fs = require("node:fs");
@@ -19,6 +20,18 @@ const CODE_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 
 /** code -> {code, createdAt, lastActive, players:[{token,name,clients:Set}], } */
 const rooms = new Map();
+/**
+ * ランダムマッチの待ち行列。
+ * ticket -> {ticket, name, createdAt, lastSeen, status:"waiting"|"matched",
+ *            code, token, idx}
+ * 先に待っていた側がホスト（idx 0）、後から来た側がゲスト（idx 1）。
+ * 待っている側は status をポーリングして相手が見つかったことを知る。
+ * ポーリングが途絶えた待ち手（タブを閉じた等）は失効させて、
+ * 次に来た人をその人と組ませない。
+ */
+const queue = new Map();
+const QUEUE_STALE_MS = 30 * 1000;
+const QUEUE_MATCHED_TTL_MS = 10 * 60 * 1000;
 
 function newCode() {
   let code = "";
@@ -66,6 +79,25 @@ function playerByToken(room, token) {
   if (!room || typeof token !== "string") return -1;
   return room.players.findIndex((p) => p && p.token === token);
 }
+function createRoom(hostName, guestName) {
+  const code = newCode();
+  const room = {
+    code, createdAt: Date.now(), lastActive: Date.now(),
+    players: [
+      { token: crypto.randomBytes(18).toString("hex"), name: cleanName(hostName, "プレイヤー1"), clients: new Set() },
+      guestName == null ? null
+        : { token: crypto.randomBytes(18).toString("hex"), name: cleanName(guestName, "プレイヤー2"), clients: new Set() },
+    ],
+  };
+  rooms.set(code, room);
+  return room;
+}
+function pruneQueue(now) {
+  for (const [ticket, entry] of queue) {
+    if (entry.status === "waiting" && now - entry.lastSeen > QUEUE_STALE_MS) queue.delete(ticket);
+    else if (entry.status === "matched" && now - entry.createdAt > QUEUE_MATCHED_TTL_MS) queue.delete(ticket);
+  }
+}
 setInterval(() => {
   const now = Date.now();
   for (const [code, room] of rooms) {
@@ -74,6 +106,7 @@ setInterval(() => {
       rooms.delete(code);
     }
   }
+  pruneQueue(now);
 }, 60 * 1000).unref();
 
 const MIME = {
@@ -101,18 +134,70 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, "http://localhost");
   const parts = url.pathname.split("/").filter(Boolean);
   try {
-    if (url.pathname === "/healthz") { sendJson(res, 200, { ok: true, rooms: rooms.size }); return; }
+    if (url.pathname === "/healthz") {
+      sendJson(res, 200, { ok: true, rooms: rooms.size, waiting: [...queue.values()].filter((e) => e.status === "waiting").length });
+      return;
+    }
 
     if (req.method === "POST" && url.pathname === "/api/rooms") {
       const body = await readBody(req);
-      const code = newCode();
-      const token = crypto.randomBytes(18).toString("hex");
-      const room = {
-        code, createdAt: Date.now(), lastActive: Date.now(),
-        players: [{ token, name: cleanName(body.name, "プレイヤー1"), clients: new Set() }, null],
+      const room = createRoom(body.name, null);
+      sendJson(res, 200, { code: room.code, token: room.players[0].token, idx: 0 });
+      return;
+    }
+
+    /* ---- ランダムマッチ ---- */
+    if (req.method === "POST" && url.pathname === "/api/random/join") {
+      const body = await readBody(req);
+      const now = Date.now();
+      pruneQueue(now);
+      const ticket = crypto.randomBytes(18).toString("hex");
+      const entry = {
+        ticket, name: cleanName(body.name, ""), createdAt: now, lastSeen: now,
+        status: "waiting", code: null, token: null, idx: null,
       };
-      rooms.set(code, room);
-      sendJson(res, 200, { code, token, idx: 0 });
+      // 生きている待ち手がいれば、その人をホストにして即マッチ
+      const waiter = [...queue.values()].find((e) => e.status === "waiting");
+      queue.set(ticket, entry);
+      if (waiter) {
+        const room = createRoom(waiter.name, entry.name);
+        waiter.status = "matched"; waiter.code = room.code;
+        waiter.token = room.players[0].token; waiter.idx = 0;
+        entry.status = "matched"; entry.code = room.code;
+        entry.token = room.players[1].token; entry.idx = 1;
+        sendJson(res, 200, { status: "matched", ticket, code: room.code, token: entry.token, idx: 1 });
+      } else {
+        sendJson(res, 200, { status: "waiting", ticket });
+      }
+      return;
+    }
+
+    if (req.method === "POST" && url.pathname === "/api/random/status") {
+      const body = await readBody(req);
+      const entry = typeof body.ticket === "string" ? queue.get(body.ticket) : null;
+      if (!entry) { sendJson(res, 404, { status: "expired", error: "待ち合わせが切れたよ" }); return; }
+      entry.lastSeen = Date.now();
+      if (entry.status === "matched") {
+        sendJson(res, 200, { status: "matched", code: entry.code, token: entry.token, idx: entry.idx });
+      } else {
+        sendJson(res, 200, { status: "waiting" });
+      }
+      return;
+    }
+
+    if (req.method === "POST" && url.pathname === "/api/random/cancel") {
+      const body = await readBody(req);
+      const entry = typeof body.ticket === "string" ? queue.get(body.ticket) : null;
+      if (!entry) { sendJson(res, 200, { status: "cancelled" }); return; }
+      if (entry.status === "matched") {
+        // ちょうど相手が見つかった直後のキャンセル。相手を置き去りに
+        // しないようマッチ情報を返し、クライアント側で入室してから
+        // 退出（相手に通知）してもらう。
+        sendJson(res, 200, { status: "matched", code: entry.code, token: entry.token, idx: entry.idx });
+      } else {
+        queue.delete(entry.ticket);
+        sendJson(res, 200, { status: "cancelled" });
+      }
       return;
     }
 

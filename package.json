@@ -1,1 +1,1 @@
-{"description":"ガラクタパーツ大戦オンライン対戦（ルームコード対戦・CPU対戦・チュートリアル・カード一覧）","engines":{"node":">=18"},"main":"server.js","name":"robot-card-game-online","private":true,"scripts":{"start":"node server.js","test":"node scripts/smoke.mjs"},"version":"1.0.0"}
+{"description":"ガラクタパーツ大戦オンライン対戦（ランダムマッチ・ルームコード対戦・CPU対戦・チュートリアル・カード一覧）","engines":{"node":">=18"},"main":"server.js","name":"robot-card-game-online","private":true,"scripts":{"start":"node server.js","test":"node scripts/smoke.mjs"},"version":"1.0.0"}
