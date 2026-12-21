@@ -88,14 +88,48 @@ try {
     html.includes("G.weakMode=localWeakMode&&G.turn===NET.idx&&!G.battleOver;"));
   check("試合中のログが見切れない（上部バー収まり＋ログ枠は本文だけスクロール）",
     html.includes("#topbar .supply-pill{flex:0 1 auto;min-width:0") &&
-    html.includes('showInfo("ログ",logHTML(),"info-modal log-modal")') &&
+    html.includes("function openLog()") &&
+    html.includes("#topbar #net-status{flex:0 1 auto;min-width:0") &&
     html.includes("#modal.log-modal,#modal.discard-modal{") &&
     html.includes("body.scrollTop=body.scrollHeight"));
+  check("ログ表示が試作と同形（件数・番号付き・最新強調・終端表示）",
+    html.includes('showInfo("ログ（全"+G.log.length+"件）",logHTML()') &&
+    html.includes("古い順・一番下が最新（全") &&
+    html.includes('class="log-no"') &&
+    html.includes('" latest"') &&
+    html.includes("― 最新はここまで ―") &&
+    html.includes(".log-list div.log-entry.latest{"));
   check("使い終わったカード（捨て札）が見れる（両者・場一覧にも表示）",
     html.includes("data-discard-view") &&
     html.includes("function openDiscard(idx)") &&
     html.includes("function discardRowsHTML(p)") &&
     html.includes("の捨て札（使い終わったカード "));
+  check("手札の上に合計枚数付き「捨て札を見る」ボタン（両者分を1画面）",
+    html.includes('id="btn-discard-all"') &&
+    html.includes('class="discard-all-btn"') &&
+    html.includes("function openDiscardAll()") &&
+    html.includes("function discardAllHTML()") &&
+    html.includes('discardAllBtn.textContent="捨て札を見る（"') &&
+    html.includes("G.players[0].discard.length+G.players[1].discard.length") &&
+    html.includes('document.getElementById("btn-discard-all").onclick'));
+  check("ログ／捨て札ビューアは開いたまま自動更新（render経由・ホスト/ゲスト共通）",
+    html.includes("function refreshInfoViewer()") &&
+    html.includes("var infoViewer = null;") &&
+    html.includes('{kind:"log"}') &&
+    html.includes('{kind:"discard",idx:idx}') &&
+    html.includes('{kind:"discardAll"}') &&
+    // renderLocal の末尾で更新し、ゲストは状態受信→render() で同じ経路を通る
+    html.includes("fitNames(document.getElementById(\"game\"));\n  refreshInfoViewer();") &&
+    html.includes("G=msg.state;") &&
+    // 選択ポップ／ピッカーがビューアを置き換えたら自動更新で上書きしない
+    html.includes("infoViewer=null; /* a choice pop replaces") &&
+    html.includes("infoViewer=null; /* a picker replaces"));
+  check("ゲストへ両者の捨て札とログが同期される（伏せるのはホストの手札・山札だけ）",
+    html.includes("s.players[0].hand=s.players[0].hand.map") &&
+    html.includes("s.players[0].deck=s.players[0].deck.map") &&
+    !html.includes("s.players[0].discard=") &&
+    !html.includes("s.players[1].discard=") &&
+    !html.includes("s.log="));
   check("最新ルール文言（欲張りアーム0/水鉄砲裏向き/予備バッテリー2）",
     html.includes("欲張りアーム") && html.includes("裏向き") && html.includes("付けるエネルギー2"));
   const img = await fetch(base + "/assets/cards/watergun.webp");
