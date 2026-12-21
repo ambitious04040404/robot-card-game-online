@@ -113,6 +113,7 @@ const MIME = {
   ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
   ".css": "text/css; charset=utf-8", ".webp": "image/webp", ".png": "image/png",
   ".jpg": "image/jpeg", ".svg": "image/svg+xml", ".json": "application/json",
+  ".webmanifest": "application/manifest+json; charset=utf-8",
   ".ico": "image/x-icon", ".woff2": "font/woff2",
 };
 function serveStatic(req, res, urlPath) {
@@ -122,10 +123,17 @@ function serveStatic(req, res, urlPath) {
   if (!file.startsWith(PUBLIC_DIR)) { res.writeHead(403); res.end(); return; }
   fs.readFile(file, (err, data) => {
     if (err) { res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" }); res.end("not found"); return; }
-    res.writeHead(200, {
-      "Content-Type": MIME[path.extname(file)] || "application/octet-stream",
-      "Cache-Control": path.extname(file) === ".html" ? "no-store" : "public, max-age=86400",
-    });
+    const ext = path.extname(file);
+    const headers = {
+      "Content-Type": MIME[ext] || "application/octet-stream",
+      // sw.js / manifest は更新をすぐ拾えるよう毎回確認させる
+      // （古い service worker が残ると新しい版に切り替わりにくい）。
+      "Cache-Control": ext === ".html" ? "no-store"
+        : (rel === "/sw.js" || ext === ".webmanifest") ? "no-cache"
+        : "public, max-age=86400",
+    };
+    if (rel === "/sw.js") headers["Service-Worker-Allowed"] = "/";
+    res.writeHead(200, headers);
     res.end(data);
   });
 }
