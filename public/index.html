@@ -97,6 +97,7 @@
   .fighter .info{min-width:0}
   .fighter .name{font-weight:800;font-size:15px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
   .badge{font-size:10px;background:var(--orange);color:#fff;border-radius:6px;padding:1px 6px}
+  .badge.second{background:var(--teal-d)}
   .badge.charge{background:var(--purple)}
   .hpbar{height:13px;background:var(--panel2);border-radius:999px;overflow:hidden;margin:3px 0;border:1px solid var(--line)}
   .hpbar i{display:block;height:100%;background:linear-gradient(90deg,var(--green),#63c184);border-radius:999px;transition:width .45s}
@@ -1575,6 +1576,159 @@
     line-height:1.5;padding:6px 10px}
   #modal.tutorial-modal .mbtns{margin-top:8px}
   #modal.tutorial-modal .mbtns button{padding:9px 6px;font-size:14px;min-height:42px}
+  /* ---------- turn-order intro: 先攻！／後攻！ ----------
+     Full-board, input-blocking for its short run so the first action
+     (or the CPU's first move) never happens underneath it. It lives
+     inside #game, so the rotated portrait board shows it upright. */
+  #turn-order{position:absolute;inset:0;z-index:60;display:flex;
+    align-items:center;justify-content:center;padding:14px;
+    background:rgba(24,28,38,.46);pointer-events:auto}
+  #turn-order[hidden]{display:none}
+  .turn-order-card{width:min(620px,94%);max-height:94%;overflow:hidden;
+    text-align:center;color:#fff;border:4px solid #fff;border-radius:28px;
+    padding:18px 24px 20px;box-shadow:0 18px 44px rgba(0,0,0,.42);
+    animation:turnOrderIn .38s cubic-bezier(.2,1.45,.35,1) both}
+  .turn-order-card.first{background:linear-gradient(145deg,#f08a24,#e04f3f)}
+  .turn-order-card.second{background:linear-gradient(145deg,#14919b,#315f9e)}
+  .turn-order-battle{font-size:clamp(15px,3.4vmin,20px);font-weight:800;
+    letter-spacing:.14em;text-shadow:0 2px 3px rgba(0,0,0,.28)}
+  .turn-order-main{font-size:clamp(52px,13vmin,92px);line-height:1.08;
+    font-weight:900;letter-spacing:.04em;margin:2px 0 4px;
+    text-shadow:3px 4px 0 rgba(0,0,0,.24)}
+  .turn-order-sub{font-size:clamp(15px,3.8vmin,21px);line-height:1.35;
+    font-weight:800;text-shadow:0 2px 3px rgba(0,0,0,.3)}
+  .turn-order-sides{display:flex;gap:8px;justify-content:center;
+    margin-top:13px;font-size:clamp(12px,3vmin,16px);font-weight:800}
+  .turn-order-sides span{min-width:0;max-width:46%;overflow:hidden;
+    text-overflow:ellipsis;white-space:nowrap;background:rgba(255,255,255,.94);
+    color:#27303d;border-radius:999px;padding:5px 12px}
+  .turn-order-sides b{color:#c75109}
+  .turn-order-card.second .turn-order-sides b{color:#0a6d78}
+  @keyframes turnOrderIn{0%{transform:scale(.62) rotate(-3deg);opacity:0}
+    70%{transform:scale(1.05) rotate(1deg);opacity:1}
+    100%{transform:scale(1) rotate(0);opacity:1}}
+  #turn-order.leaving{animation:turnOrderOut .22s ease-in both}
+  @keyframes turnOrderOut{to{opacity:0}}
+  @media (orientation:landscape) and (max-height:520px),
+         (orientation:portrait) and (max-width:520px){
+    #turn-order{padding:8px}
+    .turn-order-card{border-width:3px;border-radius:22px;padding:10px 16px 12px}
+    .turn-order-main{font-size:clamp(44px,15vmin,68px)}
+    .turn-order-sides{margin-top:8px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .turn-order-card,#turn-order.leaving{animation:none}
+  }
+  /* ---------- market reveal: ランダムに5種類が決まる演出 ----------
+     Match start only, before the 先攻！／後攻！ intro. Five face-down
+     cards flip over one by one; input is blocked underneath, same as
+     the turn-order intro. Lives inside #game for the rotated board. */
+  #market-reveal{position:absolute;inset:0;z-index:59;display:flex;
+    align-items:center;justify-content:center;padding:12px;
+    background:rgba(24,28,38,.52);pointer-events:auto}
+  #market-reveal[hidden]{display:none}
+  .market-reveal-card{width:min(940px,96%,152vmin);max-height:96%;
+    overflow:hidden;text-align:center;background:var(--panel);
+    border:4px solid var(--orange);border-radius:26px;
+    padding:14px 18px 16px;box-shadow:0 18px 44px rgba(0,0,0,.42);
+    animation:turnOrderIn .38s cubic-bezier(.2,1.45,.35,1) both}
+  .market-reveal-title{font-size:clamp(20px,4.6vmin,34px);font-weight:900;
+    letter-spacing:.06em;color:var(--orange-d);line-height:1.2}
+  @media (prefers-color-scheme:dark){.market-reveal-title{color:var(--orange)}}
+  .market-reveal-sub{font-size:clamp(12px,2.8vmin,16px);font-weight:800;
+    color:var(--sub);margin:2px 0 10px}
+  .market-reveal-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));
+    gap:clamp(6px,1.6vmin,14px)}
+  .mr-item{min-width:0}
+  .mr-flip{perspective:700px}
+  .mr-inner{position:relative;aspect-ratio:2/3;transform-style:preserve-3d;
+    animation:mrFlip .52s cubic-bezier(.3,1.3,.4,1) both}
+  .mr-face{position:absolute;inset:0;border-radius:12px;overflow:hidden;
+    backface-visibility:hidden;-webkit-backface-visibility:hidden;
+    border:3px solid var(--line);background:var(--card)}
+  .mr-face img{width:100%;height:100%;object-fit:cover;display:block}
+  .mr-back{display:flex;flex-direction:column;align-items:center;
+    justify-content:center;gap:2px;color:#fff;border-color:#fff;
+    background:repeating-linear-gradient(45deg,#14919b 0 16px,#0d6e77 16px 32px)}
+  .mr-back .mr-q{font-size:clamp(34px,9vmin,64px);font-weight:900;line-height:1;
+    text-shadow:3px 4px 0 rgba(0,0,0,.25)}
+  .mr-back .mr-back-sub{font-size:clamp(9px,2vmin,13px);font-weight:800;
+    letter-spacing:.12em;text-shadow:1px 2px 0 rgba(0,0,0,.25)}
+  .mr-front{transform:rotateY(180deg)}
+  @keyframes mrFlip{0%{transform:rotateY(0) scale(.92)}
+    60%{transform:rotateY(190deg) scale(1.06)}
+    100%{transform:rotateY(180deg) scale(1)}}
+  .mr-name{margin-top:6px;font-size:clamp(11px,2.5vmin,17px);font-weight:900;
+    line-height:1.2;min-height:2.4em;display:flex;align-items:flex-start;
+    justify-content:center;animation:mrNameIn .3s ease-out both}
+  .mr-cost{display:inline-block;margin-top:2px;font-size:clamp(10px,2.2vmin,14px);
+    font-weight:800;color:#fff;background:var(--teal-d);border-radius:999px;
+    padding:1px 10px;animation:mrNameIn .3s ease-out both}
+  @keyframes mrNameIn{from{opacity:0;transform:translateY(6px)}
+    to{opacity:1;transform:translateY(0)}}
+  #market-reveal.leaving{animation:turnOrderOut .22s ease-in both}
+  @media (orientation:landscape) and (max-height:520px),
+         (orientation:portrait) and (max-width:520px){
+    #market-reveal{padding:8px}
+    .market-reveal-card{border-width:3px;border-radius:22px;padding:9px 12px 11px}
+    .market-reveal-sub{margin-bottom:7px}
+    .mr-name{margin-top:4px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .market-reveal-card,#market-reveal.leaving,.mr-name,.mr-cost{animation:none}
+    .mr-inner{animation:none;transform:rotateY(180deg)}
+  }
+
+  /* ---------- match intro: 試合開始！ ----------
+     First beat of a match only: 試合開始！ -> ランダムに5種類 ->
+     先攻！／後攻！ -> 第1戦スタート. Full-board and input-blocking
+     like #turn-order, inside #game so the rotated board is upright. */
+  #match-intro{position:absolute;inset:0;z-index:61;display:flex;
+    align-items:center;justify-content:center;padding:14px;
+    background:rgba(24,28,38,.72);pointer-events:auto}
+  #match-intro[hidden]{display:none}
+  .match-intro-card{width:min(680px,96%);max-height:96%;overflow:hidden;
+    text-align:center;color:#27303d;background:linear-gradient(160deg,#fff7e0,#ffe3ae);
+    border:4px solid #fff;border-radius:28px;padding:14px 22px 16px;
+    box-shadow:0 18px 44px rgba(0,0,0,.45);
+    animation:turnOrderIn .42s cubic-bezier(.2,1.45,.35,1) both}
+  .match-intro-logo{display:block;margin:0 auto;max-width:min(440px,82%);
+    max-height:24vmin;object-fit:contain}
+  .match-intro-main{font-size:clamp(42px,11vmin,76px);line-height:1.08;
+    font-weight:900;letter-spacing:.06em;color:#c75109;margin:2px 0 0;
+    text-shadow:3px 3px 0 #fff}
+  .match-intro-vs{display:flex;align-items:center;justify-content:center;
+    gap:clamp(8px,3vmin,22px);margin-top:8px}
+  .match-intro-vs figure{margin:0;min-width:0;max-width:38%}
+  .match-intro-vs img{height:clamp(62px,17vmin,118px);max-width:100%;
+    object-fit:contain;border-radius:14px;box-shadow:0 6px 16px rgba(0,0,0,.28)}
+  .match-intro-vs figcaption{margin-top:5px;font-weight:800;
+    font-size:clamp(12px,3vmin,17px);overflow:hidden;
+    text-overflow:ellipsis;white-space:nowrap}
+  .match-intro-vs .vs{font-size:clamp(30px,8vmin,54px);font-weight:900;
+    color:#e04f3f;text-shadow:2px 2px 0 #fff;
+    animation:matchVsPop .5s .25s cubic-bezier(.2,1.6,.35,1) both}
+  .match-intro-vs figure:first-child{animation:matchInL .45s ease-out both}
+  .match-intro-vs figure:last-child{animation:matchInR .45s ease-out both}
+  .match-intro-sub{margin-top:9px;font-weight:800;
+    font-size:clamp(14px,3.6vmin,20px);color:#5a4632}
+  @keyframes matchVsPop{0%{transform:scale(.3) rotate(-14deg);opacity:0}
+    100%{transform:scale(1) rotate(-4deg);opacity:1}}
+  @keyframes matchInL{from{transform:translateX(-46px) rotate(-4deg);opacity:0}}
+  @keyframes matchInR{from{transform:translateX(46px) rotate(4deg);opacity:0}}
+  #match-intro.leaving{animation:turnOrderOut .22s ease-in both}
+  @media (orientation:landscape) and (max-height:520px),
+         (orientation:portrait) and (max-width:520px){
+    #match-intro{padding:8px}
+    .match-intro-card{border-width:3px;border-radius:22px;padding:9px 14px 11px}
+    .match-intro-main{font-size:clamp(36px,12vmin,56px)}
+    .match-intro-vs img{height:clamp(52px,15vmin,84px)}
+    .match-intro-logo{max-height:18vmin}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .match-intro-card,.match-intro-vs .vs,.match-intro-vs figure,
+    #match-intro.leaving{animation:none}
+  }
   /* guide bar during the hands-on steps: full text, wrapped if needed,
      never clipped */
   #tut-bar{width:min(880px,98%);border-radius:24px;line-height:1.3}
@@ -1633,6 +1787,9 @@
     </div>
     <div id="tut-bar" hidden><span id="tut-step">やってみよう</span><span id="tut-text"></span><button id="tut-back">← 戻る</button><button id="tut-quit">やめる</button></div>
     <div id="fx"></div>
+    <div id="turn-order" hidden role="status" aria-live="assertive"></div>
+    <div id="match-intro" hidden role="status" aria-live="assertive"></div>
+    <div id="market-reveal" hidden role="status" aria-live="polite"></div>
   </section>
   <div id="overlay"><div id="modal"></div></div>
   <div id="zoom" role="dialog" aria-label="カード拡大表示">
@@ -1977,6 +2134,21 @@ function se(name){
     case "cheer": /* ピロピロ応援＋ボヨンと元気になる */
       piroro([784,988,1175,1568],0.045,0,0.07);boing(440,0.28,0.1,0.2,true);break;
     case "click": boing(520,0.13,0.07,0,true);break;
+    case "marketReveal": /* 5種類が決まる：ガタガタ→ピロピロ上がってボヨン */
+      rattle(5,0.08,0,0.05,2400);
+      piroro([523,659,784,1047,1319],0.05,0.18,0.075);
+      boing(440,0.34,0.11,0.62,true);break;
+    case "matchStart": /* 試合開始！ファンファーレ風ピロピロ＋ボヨン＋ガタガタ */
+      piroro([523,659,784,1047],0.055,0,0.09);
+      piroro([784,1047,1319],0.055,0.26,0.11);
+      boing(330,0.4,0.12,0.3,true);rattle(5,0.05,0.32,0.06,3200);
+      squeak(900,1600,0.3,0.02,0.42);break;
+    case "turnOrderFirst": /* 先攻！ピロピロ上がってボヨン */
+      piroro([659,880,1175,1568],0.052,0,0.075);
+      boing(440,0.34,0.11,0.28,true);rattle(3,0.045,0.3,0.05,3200);break;
+    case "turnOrderSecond": /* 後攻！少し低めの二音＋ボヨン */
+      piroro([880,659],0.052,0,0.13);
+      boing(300,0.34,0.11,0.24,true);rattle(3,0.045,0.26,0.05,2600);break;
     case "win": piroro([523,659,784,1047,784,1047,1319],0.05,0,0.11);
       boing(330,0.4,0.1,0.55,true);rattle(5,0.05,0.6,0.06,3200);
       squeak(900,1700,0.35,0.022,0.7);break;
@@ -2170,6 +2342,124 @@ function fxGlow(idx,label){
   if(f){f.classList.add("glow");setTimeout(function(){f.classList.remove("glow");},850);}
   if(label)fxPop(idx,label);
 }
+
+var matchIntroTimer=null,matchIntroToken=0;
+var MATCH_INTRO_MS=REDUCED?980:1680;
+function hideMatchIntro(){
+  var el=document.getElementById("match-intro");
+  if(el){el.hidden=true;el.innerHTML="";el.classList.remove("leaving");}
+}
+function fxMatchStart(){
+  /* Match-opening beat, once per match (not per battle). Shown before
+     the ランダムに5種類 reveal and the 先攻！／後攻！ intro; online the
+     guest shows it from matchIntroSeq in the broadcast state, so both
+     screens run 試合開始！ -> 5種類 -> 先攻/後攻 in the same order. */
+  if(!G)return;
+  var el=document.getElementById("match-intro");
+  if(!el)return;
+  el.innerHTML='<div class="match-intro-card">'
+    +'<img class="match-intro-logo" src="assets/logo.webp" alt="ガラクタパーツ大戦">'
+    +'<div class="match-intro-main">試合開始！</div>'
+    +'<div class="match-intro-vs">'
+    +'<figure><img src="assets/cards/leader-blue.webp" alt="あおロボット">'
+    +'<figcaption>'+esc(G.players[0].name)+'</figcaption></figure>'
+    +'<span class="vs">VS</span>'
+    +'<figure><img src="assets/cards/leader-red.webp" alt="あかロボット">'
+    +'<figcaption>'+esc(G.players[1].name)+'</figcaption></figure></div>'
+    +'<div class="match-intro-sub">先に2勝した方が勝ちだよ（BO3）</div></div>';
+  el.hidden=false;
+  el.classList.remove("leaving");
+  se("matchStart");
+  var token=++matchIntroToken;
+  clearTimeout(matchIntroTimer);
+  matchIntroTimer=setTimeout(function(){
+    if(token!==matchIntroToken)return;
+    el.classList.add("leaving");
+    setTimeout(function(){if(token===matchIntroToken)hideMatchIntro();},REDUCED?0:220);
+  },MATCH_INTRO_MS-(REDUCED?0:220));
+}
+var turnOrderTimer=null,turnOrderToken=0;
+function hideTurnOrder(){
+  var el=document.getElementById("turn-order");
+  if(el){el.hidden=true;el.innerHTML="";el.classList.remove("leaving");}
+}
+function fxTurnOrder(firstPlayer,battle){
+  /* Perspective is the viewer's own: online uses NET.idx, CPU uses
+     player 0, and same-device duo names the first player instead of
+     saying あなた (both people share the screen). */
+  if(!G)return;
+  var el=document.getElementById("turn-order");
+  if(!el)return;
+  var viewer=G.mode==="online"&&typeof NET!=="undefined"?NET.idx:0;
+  var duo=G.mode==="duo";
+  var mine=firstPlayer===viewer;
+  var firstName=G.players[firstPlayer].name;
+  var secondName=G.players[1-firstPlayer].name;
+  var main=duo?esc(firstName)+"が先攻！":(mine?"先攻！":"後攻！");
+  var sub=duo
+    ? esc(secondName)+"は後攻。先攻の最初のターンはエネルギー1だよ"
+    : mine
+      ? "あなたが先に動くよ。最初のターンはエネルギー1"
+      : esc(firstName)+"が先に動くよ。あなたは手札"+G.players[viewer].hand.length+"枚で待機";
+  el.innerHTML='<div class="turn-order-card '+((duo||mine)?"first":"second")+'">'
+    +'<div class="turn-order-battle">第'+battle+'戦スタート</div>'
+    +'<div class="turn-order-main">'+main+'</div>'
+    +'<div class="turn-order-sub">'+sub+'</div>'
+    +'<div class="turn-order-sides"><span>'+esc(firstName)+' <b>先攻</b></span>'
+    +'<span>'+esc(secondName)+' <b>後攻</b></span></div></div>';
+  el.hidden=false;
+  el.classList.remove("leaving");
+  se((duo||mine)?"turnOrderFirst":"turnOrderSecond");
+  var token=++turnOrderToken;
+  clearTimeout(turnOrderTimer);
+  turnOrderTimer=setTimeout(function(){
+    if(token!==turnOrderToken)return;
+    el.classList.add("leaving");
+    setTimeout(function(){if(token===turnOrderToken)hideTurnOrder();},REDUCED?0:220);
+  },REDUCED?950:1550);
+}
+var marketRevealTimer=null,marketRevealToken=0;
+var MARKET_REVEAL_MS=REDUCED?900:2150;
+function hideMarketReveal(){
+  var el=document.getElementById("market-reveal");
+  if(el){el.hidden=true;el.innerHTML="";el.classList.remove("leaving");}
+}
+function fxMarketReveal(items){
+  /* 対戦開始時、ランダムに5種類がどれになるかを1枚ずつめくって見せる。
+     items は G.market.items（{id,stock}）か id の配列。 */
+  var el=document.getElementById("market-reveal");
+  if(!el||!items||!items.length)return;
+  var cards=items.map(function(it,i){
+    var id=typeof it==="string"?it:it.id;
+    var d=DEFS[id];
+    var delay=REDUCED?0:180+i*260;
+    return '<div class="mr-item"><div class="mr-flip">'
+      +'<div class="mr-inner" style="animation-delay:'+delay+'ms">'
+      +'<div class="mr-face mr-back"><span class="mr-q">？</span>'
+      +'<span class="mr-back-sub">ガラクタ</span></div>'
+      +'<div class="mr-face mr-front"><img src="'+cardImgSrc(id)+'" alt="'
+      +esc(d.name)+'" decoding="async"></div></div></div>'
+      +'<div class="mr-name" style="animation-delay:'+(delay+300)+'ms">'
+      +esc(d.name)+'</div>'
+      +'<span class="mr-cost" style="animation-delay:'+(delay+300)+'ms">拾う '
+      +d.cost+'</span></div>';
+  }).join("");
+  el.innerHTML='<div class="market-reveal-card">'
+    +'<div class="market-reveal-title">今回のランダム5種類！</div>'
+    +'<div class="market-reveal-sub">基本セット＋この5種類が場に出るよ（在庫は各2枚）</div>'
+    +'<div class="market-reveal-grid">'+cards+'</div></div>';
+  el.hidden=false;
+  el.classList.remove("leaving");
+  se("marketReveal");
+  var token=++marketRevealToken;
+  clearTimeout(marketRevealTimer);
+  marketRevealTimer=setTimeout(function(){
+    if(token!==marketRevealToken)return;
+    el.classList.add("leaving");
+    setTimeout(function(){if(token===marketRevealToken)hideMarketReveal();},
+      REDUCED?0:220);
+  },Math.max(0,MARKET_REVEAL_MS-220));
+}
 function clearConfetti(){
   var layer=document.getElementById("confetti");
   if(layer)layer.innerHTML="";
@@ -2253,18 +2543,32 @@ function startMatch(mode){
   var items=shuffle(POOL.slice()).slice(0,5).map(function(id){return{id:id,stock:initialStock(id)};});
   G={mode:mode,players:[p0,p1],wins:[0,0],battle:1,turn:0,energy:2,
      picksUsed:0,pickLimit:1,turnCount:0,firstPlayer:0,battleOver:false,
+     matchIntroSeq:1,matchId:Date.now()+"-"+Math.random().toString(36).slice(2),turnOrderSeq:0,
      weakMode:false,busy:false,log:[],lastHit:-1,winnerIdx:-1,defeatedIdx:-1,celebrate:false,
      market:{basicStock:BASIC_STOCK,items:items}};
   document.getElementById("menu").style.display="none";
   document.getElementById("game").style.display="flex";
   var first=Math.random()<0.5?0:1;
   log("対戦開始！ ランダムに5種類は "+items.map(function(i){return DEFS[i.id].name;}).join("・"));
-  setupBattle(first,[2,2]);
+  /* Intro order: 試合開始！ first, then setupBattle runs the
+     ランダムに5種類／先攻・後攻 intros before anyone can act.
+     render() here also broadcasts the state (matchIntroSeq) so the
+     online guest starts the same 試合開始！ at the same time. */
+  var gameAtStart=G;
+  G.busy=true;
+  render();
+  fxMatchStart();
+  setTimeout(function(){
+    if(G!==gameAtStart)return;
+    setupBattle(first,[2,2]);
+  },MATCH_INTRO_MS);
 }
-function setupBattle(firstPlayer,handSizes){
+function setupBattle(firstPlayer,handSizes,opts){
+  var gameAtSetup=G;
   G.firstPlayer=firstPlayer;G.turn=firstPlayer;G.turnCount=0;
   G.battleOver=false;G.weakMode=false;G.lastHit=-1;
   G.winnerIdx=-1;G.defeatedIdx=-1;G.celebrate=false;
+  G.turnOrderSeq=(G.turnOrderSeq||0)+1;
   G.players.forEach(function(p,i){
     var all=p.deck.concat(p.hand,p.discard,p.pending,
       (p.sealed||[]).map(function(x){return x.id;}));
@@ -2275,7 +2579,33 @@ function setupBattle(firstPlayer,handSizes){
   var firstBonus=energyBonus(G.players[firstPlayer]);
   log("第"+G.battle+"戦スタート！ HP"+BASE_HP[G.battle-1]+"、先攻は"+G.players[firstPlayer].name
     +"（最初のターンはエネルギー"+(1+firstBonus)+(firstBonus?"・予備バッテリー+1込み":"")+"）");
-  beginTurn();
+  if(opts&&opts.intro===false){beginTurn();return;}
+  /* Show 先攻！／後攻！ before anyone can act. Energy/pick limit are
+     pre-filled so the board under the overlay is already correct;
+     beginTurn() then runs for real (CPU included) once it clears.
+     Online, render() broadcasts turnOrderSeq and the guest shows the
+     same intro from its own perspective on receipt. */
+  G.energy=turnEnergy(G.players[firstPlayer]);
+  G.picksUsed=0;G.pickLimit=1+pickBonus(G.players[firstPlayer]);
+  G.busy=true;
+  /* 対戦開始時（第1戦の最初）だけ、先にランダム5種類が決まる演出。
+     引き分けの再戦や第2・3戦では市場は変わらないので出さない。
+     Online, the guest keys the same reveal off matchId on receipt. */
+  var showMarket=G.battle===1&&!G.marketShown;
+  if(showMarket)G.marketShown=true;
+  render();
+  var seq=G.turnOrderSeq;
+  var marketMs=showMarket?MARKET_REVEAL_MS:0;
+  if(showMarket)fxMarketReveal(G.market.items);
+  setTimeout(function(){
+    if(G!==gameAtSetup||G.turnOrderSeq!==seq||G.battleOver)return;
+    fxTurnOrder(firstPlayer,G.battle);
+  },marketMs);
+  setTimeout(function(){
+    if(G!==gameAtSetup||G.turnOrderSeq!==seq||G.battleOver)return;
+    G.busy=false;
+    beginTurn();
+  },marketMs+(REDUCED?980:1580));
 }
 function drawCards(p,n){
   for(var k=0;k<n;k++){
@@ -3444,7 +3774,7 @@ function fighterHTML(idx,side){
     +'<div class="robot-wrap'+(side==="right"?" flip":"")+'">'+robotSVG(p,side)
     +(defeated?'<span class="tears" aria-hidden="true"><i></i><i></i></span>':"")+'</div>'
     +'<div class="fighter-main"><div class="info"><div class="name">'+esc(p.name)
-    +(G.firstPlayer===idx?'<span class="badge">先攻</span>':"")
+    +(G.firstPlayer===idx?'<span class="badge">先攻</span>':'<span class="badge second">後攻</span>')
     +(p.charge?'<span class="badge charge">やる気+'+p.charge+'</span>':"")
     +'<span class="hp-num">HP '+Math.max(0,p.hp)+' / '+maxHp(p)+'</span></div>'
     +'<div class="hpbar'+(p.hp<=1?" low":"")+'"><i style="width:'+pct+'%"></i></div></div>'
@@ -3981,6 +4311,9 @@ function cardsHTML(){
   return h;
 }
 function goMenu(){
+  turnOrderToken++;clearTimeout(turnOrderTimer);hideTurnOrder();
+  marketRevealToken++;clearTimeout(marketRevealTimer);hideMarketReveal();
+  matchIntroToken++;clearTimeout(matchIntroTimer);hideMatchIntro();
   if(typeof netLeave==="function")netLeave();
   tutClear();
   G=null;
@@ -4338,7 +4671,7 @@ function startTutorial(){
       +"<p>負けた方は<b>手札3枚＋先攻・後攻を選べる</b>。今回は相手が先攻だよ。</p>"),
     doStep("第2戦スタート！ 相手が先攻でカードを拾っている",function(){
       G.battle=2;
-      setupBattle(1,[2,3]);
+      setupBattle(1,[2,3],{intro:false});
       me().hand=["shield","paper"];me().deck=["charge","punch"];
       me().discard=[];me().pending=[];me().sealed=[];me().unequipped=[];me().charge=0;me().hp=maxHp(me());
       opp().hand=["heal","charge","punch"];opp().deck=["punch","fridge"]; /* heal draws the fridge shield */
@@ -4413,7 +4746,7 @@ function startTutorial(){
           null,"battle-modal").then(function(first){
             if(!TUT||!G)return;
             G.battle=3;
-            setupBattle(first,[3,2]);
+            setupBattle(first,[3,2],{intro:false});
             me().hand=["punch","shield","charge"];me().deck=["charge","punch","shield"];
             me().discard=[];me().pending=[];me().sealed=[];me().unequipped=[];me().charge=0;me().hp=maxHp(me());
             opp().hand=["punch","shield"];opp().deck=["shield","charge","punch"];
@@ -4515,7 +4848,7 @@ setTimeout(function(){
 var NET={active:false,idx:0,code:"",token:"",names:["プレイヤー1","プレイヤー2"],
   es:null,started:false,peerConnected:false,modalSeq:0,pendingModal:null,
   intentQueue:[],processing:false,stateTimer:null,leaving:false,waitText:"",
-  random:false,queue:null};
+  random:false,queue:null,lastTurnOrderKey:"",lastMarketKey:""};
 function netIsGuest(){return NET.active&&NET.idx===1;}
 function netIsHost(){return NET.active&&NET.idx===0;}
 function netLabel(){return NET.random?"ランダムマッチ":"ルーム "+NET.code;}
@@ -4759,7 +5092,10 @@ function netPendingPicker(playerIdx){
 (function(){
   var origSe=window.se;
   window.se=function(name){
-    if(netIsHost()&&G&&G.mode==="online")netSend({type:"se",name:name});
+    if(netIsHost()&&G&&G.mode==="online"
+      &&name!=="turnOrderFirst"&&name!=="turnOrderSecond"&&name!=="matchStart"
+      &&name!=="marketReveal")
+      netSend({type:"se",name:name});
     return origSe(name);
   };
 })();
@@ -5001,6 +5337,26 @@ function netOnMsg(msg){
         document.getElementById("overlay").style.display="none";
       NET.started=true;
       render();
+      var introKey=(G.matchId||"")+"#"+(G.matchIntroSeq||0);
+      if(G.matchIntroSeq&&NET.lastMatchIntroKey!==introKey){
+        NET.lastMatchIntroKey=introKey;
+        fxMatchStart();
+      }
+      var orderKey=(G.matchId||"")+"#"+(G.turnOrderSeq||0);
+      if(G.turnOrderSeq&&G.turnCount===0&&!G.battleOver
+        &&NET.lastTurnOrderKey!==orderKey){
+        NET.lastTurnOrderKey=orderKey;
+        /* 第1戦の最初だけ、ホストと同じ順で
+           ランダム5種類 -> 先攻！／後攻！ と見せる */
+        var marketKey=G.matchId||"";
+        var firstPlayer=G.firstPlayer,battle=G.battle;
+        if(G.battle===1&&marketKey&&NET.lastMarketKey!==marketKey){
+          NET.lastMarketKey=marketKey;
+          fxMarketReveal(G.market.items);
+          setTimeout(function(){fxTurnOrder(firstPlayer,battle);},
+            MARKET_REVEAL_MS);
+        }else fxTurnOrder(G.firstPlayer,G.battle);
+      }
     }
     else if(msg.type==="modal"){
       var buttons=msg.buttons.map(function(b,i){
