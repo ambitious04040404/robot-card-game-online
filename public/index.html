@@ -1933,6 +1933,63 @@
     .fighter-sub .charge-banner{display:inline-flex}
     .lethal-badge{font-size:11.5px;padding:0 9px;top:3px}
   }
+  /* ---------- strong attack effects ---------- */
+  /* The active robot's idle bob (.fighter.active .robot-wrap) used to
+     out-specify the lunge, so the attacker never visibly moved.
+     These rules win over the bob, and a clone of the robot is flown
+     across the fx layer so the charge is not clipped by the panel. */
+  .fighter.active .robot-wrap.lunge-r,.robot-wrap.lunge-r{animation:lungeR .55s ease-in-out}
+  .fighter.active .robot-wrap.lunge-l,.robot-wrap.lunge-l{animation:lungeL .55s ease-in-out}
+  @keyframes lungeR{0%,100%{transform:translateX(0)}35%{transform:translateX(30px) rotate(4deg) scale(1.06)}55%{transform:translateX(22px) rotate(2deg)}}
+  @keyframes lungeL{0%,100%{transform:translateX(0)}35%{transform:translateX(-30px) rotate(-4deg) scale(1.06)}55%{transform:translateX(-22px) rotate(-2deg)}}
+  .fighter.hit{animation:hitShake .45s ease-in-out}
+  @keyframes hitShake{0%,100%{transform:translateX(0) rotate(0)}20%{transform:translateX(-8px) rotate(-1.2deg)}45%{transform:translateX(7px) rotate(1deg)}70%{transform:translateX(-4px)}}
+  .fx-robot-clone{z-index:8;pointer-events:none;filter:drop-shadow(0 10px 10px rgba(60,35,10,.35))}
+  .fx-robot-clone svg{width:100%;height:100%;display:block}
+  .fx-robot-clone.flip svg{transform:scaleX(-1)}
+  .fx-ring{border:6px solid #ffd23f;border-radius:50%;z-index:6;
+    box-shadow:0 0 0 3px rgba(240,138,36,.55),0 0 24px 6px rgba(255,210,63,.7);
+    animation:fxring .55s ease-out forwards}
+  @keyframes fxring{0%{transform:translate(-50%,-50%) scale(.25);opacity:1}
+    100%{transform:translate(-50%,-50%) scale(1.6);opacity:0}}
+  .fx-spark{height:6px;border-radius:999px;background:linear-gradient(90deg,#fff3a6,#f08a24);
+    transform-origin:0 50%;z-index:6;box-shadow:0 0 8px 2px rgba(240,138,36,.65);
+    animation:fxspark .45s ease-out forwards}
+  @keyframes fxspark{0%{opacity:1}100%{opacity:0}}
+  .fx-beam{height:18px;animation:fxbeam .55s ease-out forwards}
+  .fx-beam-core{height:7px;background:linear-gradient(90deg,#ffffff,#fff7ae);
+    box-shadow:0 0 18px 7px rgba(255,247,174,.95);z-index:5}
+  .fx-plane{z-index:7}
+  .fx-drop{z-index:7;filter:drop-shadow(0 3px 4px rgba(47,125,157,.45))}
+  .fx-splash{width:12px;height:12px;border-radius:50%;background:#6fc3df;
+    border:2px solid #2f7d9d;z-index:6;animation:fxsplash .55s ease-out forwards}
+  @keyframes fxsplash{0%{transform:translate(-50%,-50%) scale(.6);opacity:1}
+    100%{opacity:0}}
+  .fx-wheel{width:104px;height:104px;border-radius:50%;z-index:8;
+    border:6px solid #7a4a12;color:#fff;font-weight:900;
+    background:conic-gradient(#e04f3f 0 20%,#f0b429 20% 40%,#3f9e63 40% 60%,#14919b 60% 80%,#7a5fb5 80% 100%);
+    box-shadow:0 10px 22px rgba(60,35,10,.4),inset 0 0 0 5px rgba(255,255,255,.75);
+    display:flex;align-items:center;justify-content:center}
+  .fx-wheel b{background:#fff;color:#333;border-radius:50%;width:46px;height:46px;
+    display:flex;align-items:center;justify-content:center;font-size:27px;
+    border:3px solid #7a4a12}
+  .fx-flash{border-radius:50%;z-index:5;
+    background:radial-gradient(circle,#fff7ae 0,#ffd23f 38%,rgba(240,138,36,.55) 62%,transparent 72%);
+    animation:fxflash .6s ease-out forwards}
+  @keyframes fxflash{0%{transform:translate(-50%,-50%) scale(.3);opacity:1}
+    100%{transform:translate(-50%,-50%) scale(1.5);opacity:0}}
+  #game.big-hit{animation:bigHitShake .55s ease-in-out}
+  @keyframes bigHitShake{0%,100%{transform:translate(0,0) rotate(0)}
+    15%{transform:translate(-10px,3px) rotate(-.5deg)}35%{transform:translate(9px,-3px) rotate(.5deg)}
+    55%{transform:translate(-7px,-2px)}75%{transform:translate(5px,2px)}}
+  .fighter.guarded{animation:guardBounce .6s ease-out}
+  @keyframes guardBounce{0%{transform:translateX(0)}30%{transform:scale(1.025)}60%{transform:scale(.995)}100%{transform:scale(1)}}
+  @media (prefers-reduced-motion:reduce){
+    .fighter.active .robot-wrap.lunge-r,.fighter.active .robot-wrap.lunge-l,
+    .fighter.hit,.fighter.guarded,#game.big-hit{animation:none}
+    .fx-ring,.fx-spark,.fx-splash,.fx-flash,.fx-beam{animation-duration:.01s}
+  }
+
 </style>
 </head>
 <body>
@@ -2480,73 +2537,178 @@ function starSVG(size,color){
   return '<svg width="'+size+'" height="'+size+'" viewBox="0 0 100 100">'
     +'<polygon fill="'+color+'" stroke="#d96f0e" stroke-width="3" points="50,2 60,34 94,20 68,44 98,58 64,60 76,94 50,70 24,94 36,60 2,58 32,44 6,20 40,34"/></svg>';
 }
-function fxAttack(attIdx,type){
+function fxImpact(x,y,size,color){
+  /* star + expanding ring + sparks: the moment of contact */
+  fxSpawn(starSVG(size,color||"#ffd23f"),x,y,"fx-star",620);
+  var ring=fxSpawn("",x,y,"fx-ring",580);
+  if(ring){ring.style.width=size+"px";ring.style.height=size+"px";}
+  if(REDUCED)return;
+  for(var i=0;i<8;i++){
+    var ang=i*Math.PI/4+0.4,len=size*0.62;
+    var sp=fxSpawn("",x,y,"fx-spark",470);
+    if(!sp)continue;
+    sp.style.width=len+"px";
+    sp.style.transform="rotate("+(ang*180/Math.PI)+"deg)";
+    if(sp.animate)sp.animate([
+      {transform:"rotate("+(ang*180/Math.PI)+"deg) translateX(6px)",opacity:1},
+      {transform:"rotate("+(ang*180/Math.PI)+"deg) translateX("+(size*0.55)+"px)",opacity:0}
+    ],{duration:450,easing:"ease-out",fill:"forwards"});
+  }
+}
+function fxShakeGame(){
+  var game=document.getElementById("game");
+  if(!game||REDUCED)return;
+  game.classList.remove("big-hit");void game.offsetWidth;
+  game.classList.add("big-hit");
+  setTimeout(function(){game.classList.remove("big-hit");},580);
+}
+function fxRobotClone(idx){
+  /* fly a copy of the robot on the fx layer: the real one lives in a
+     panel with overflow:hidden, so a charge inside it gets clipped */
+  var wrap=document.querySelector(idx===0?"#left .robot-wrap":"#right .robot-wrap");
+  if(!wrap)return null;
+  var c=robotCenter(idx);
+  var el=fxSpawn(wrap.innerHTML,c.x,c.y,
+    "fx-robot-clone"+(wrap.classList.contains("flip")?" flip":""),760);
+  if(el){
+    el.style.width=Math.max(70,wrap.offsetWidth)+"px";
+    el.style.height=Math.max(60,wrap.offsetHeight)+"px";
+  }
+  return el;
+}
+function fxFly(el,from,to,arc,spin,dur){
+  if(!el||!el.animate||REDUCED)return;
+  var mx=(to.x-from.x)/2,my=Math.min(from.y,to.y)-arc-from.y;
+  el.animate([
+    {transform:"translate(-50%,-50%) rotate(0deg) scale(1)"},
+    {transform:"translate(calc(-50% + "+mx+"px),calc(-50% + "+my+"px)) rotate("+spin+"deg) scale(1.12)",offset:0.55},
+    {transform:"translate(calc(-50% + "+(to.x-from.x)+"px),calc(-50% + "+(to.y-from.y)+"px)) rotate("+(spin*2)+"deg) scale(1)"}
+  ],{duration:dur,easing:"ease-in-out",fill:"forwards"});
+}
+function fxAttack(attIdx,type,value){
   var defIdx=1-attIdx,a=robotCenter(attIdx),d=robotCenter(defIdx);
+  var dir=attIdx===0?1:-1;
   if(type==="punch"){
+    /* charge across the board, slam, bounce back */
     var wrap=document.querySelector(attIdx===0?"#left .robot-wrap":"#right .robot-wrap");
     if(wrap&&!REDUCED){wrap.classList.add(attIdx===0?"lunge-r":"lunge-l");
-      setTimeout(function(){wrap.classList.remove("lunge-r","lunge-l");},400);}
-    setTimeout(function(){fxSpawn(starSVG(84,"#ffd23f"),d.x,d.y-10,"fx-star",520);},REDUCED?0:170);
-    return sleep(REDUCED?60:300);
+      setTimeout(function(){wrap.classList.remove("lunge-r","lunge-l");},580);}
+    var clone=fxRobotClone(attIdx);
+    if(clone&&clone.animate&&!REDUCED){
+      var reach=(d.x-a.x)*0.62;
+      clone.animate([
+        {transform:"translate(-50%,-50%) scale(1)"},
+        {transform:"translate(calc(-50% - "+(dir*16)+"px),-50%) scale(.96) rotate("+(-dir*3)+"deg)",offset:0.22},
+        {transform:"translate(calc(-50% + "+reach+"px),calc(-50% - 6px)) scale(1.1) rotate("+(dir*6)+"deg)",offset:0.52},
+        {transform:"translate(calc(-50% + "+(reach*0.92)+"px),-50%) scale(1.04) rotate("+(dir*3)+"deg)",offset:0.66},
+        {transform:"translate(-50%,-50%) scale(1)",opacity:0.25}
+      ],{duration:640,easing:"ease-in-out",fill:"forwards"});
+    }
+    setTimeout(function(){fxImpact(d.x-dir*18,d.y-12,124,"#ffd23f");},REDUCED?0:300);
+    return sleep(REDUCED?80:560);
+  }
+  if(type==="junk"){
+    /* ガラクタ投げ: a spinning chunk of junk arcs over */
+    var junk='<svg width="64" height="64" viewBox="0 0 64 64"><circle cx="32" cy="32" r="17" fill="#b8c4cc" stroke="#5d6d75" stroke-width="4"/><circle cx="32" cy="32" r="7" fill="#eef3f5" stroke="#5d6d75" stroke-width="3"/>'
+      +'<path d="M32 6v12M32 46v12M6 32h12M46 32h12M14 14l8 8M42 42l8 8M50 14l-8 8M22 42l-8 8" stroke="#5d6d75" stroke-width="7" stroke-linecap="round"/></svg>';
+    var junkEl=fxSpawn(junk,a.x,a.y-36,"fx-plane",720);
+    fxFly(junkEl,{x:a.x,y:a.y-36},{x:d.x,y:d.y-18},105,dir*260,520);
+    setTimeout(function(){fxImpact(d.x,d.y-14,104,"#ffd23f");},REDUCED?0:470);
+    return sleep(REDUCED?80:580);
   }
   if(type==="beam"){
     var dx=d.x-a.x,dy=(d.y-14)-(a.y-14),len=Math.sqrt(dx*dx+dy*dy);
     var ang=Math.atan2(dy,dx)*180/Math.PI;
-    var el=fxSpawn("",a.x,a.y-14,"fx-beam",420);
-    if(el){el.style.width=len+"px";el.style.transform="rotate("+ang+"deg)";}
-    fxSpawn(starSVG(70,"#fff3a6"),d.x,d.y-14,"fx-star",520);
-    return sleep(REDUCED?60:320);
+    var charge=fxSpawn("",a.x+dir*22,a.y-14,"fx-flash",520);
+    if(charge){charge.style.width="92px";charge.style.height="92px";}
+    ["fx-beam","fx-beam fx-beam-core"].forEach(function(cls,i){
+      var el=fxSpawn("",a.x+dir*10,a.y-14,cls,580);
+      if(el){el.style.width=Math.max(40,len-16)+"px";
+        el.style.transform="rotate("+ang+"deg)";
+        el.style.animationDelay=(i*40)+"ms";}
+    });
+    setTimeout(function(){fxImpact(d.x,d.y-14,132,"#fff3a6");},REDUCED?0:150);
+    return sleep(REDUCED?80:540);
   }
   if(type==="paper"){
-    var plane='<svg width="46" height="34" viewBox="0 0 46 34"><polygon points="2,17 44,2 30,32 20,21" fill="#ffffff" stroke="#14919b" stroke-width="2.5" stroke-linejoin="round"/><line x1="20" y1="21" x2="44" y2="2" stroke="#14919b" stroke-width="2"/></svg>';
-    var el2=fxSpawn(plane,a.x,a.y-40,"fx-plane",640);
+    var plane='<svg width="74" height="54" viewBox="0 0 46 34"><polygon points="2,17 44,2 30,32 20,21" fill="#ffffff" stroke="#14919b" stroke-width="2.5" stroke-linejoin="round"/><line x1="20" y1="21" x2="44" y2="2" stroke="#14919b" stroke-width="2"/></svg>';
+    var el2=fxSpawn(plane,a.x,a.y-42,"fx-plane",700);
     if(el2&&el2.animate&&!REDUCED){
-      var mx=(d.x-a.x)/2,my=Math.min(a.y,d.y)-90-a.y;
+      var mx=(d.x-a.x)/2,my=Math.min(a.y,d.y)-105-a.y;
       el2.animate([
-        {transform:"translate(-50%,-50%) rotate("+(attIdx===0?0:180)+"deg)"},
-        {transform:"translate(calc(-50% + "+mx+"px),calc(-50% + "+my+"px)) rotate("+(attIdx===0?-14:194)+"deg)",offset:0.55},
-        {transform:"translate(calc(-50% + "+(d.x-a.x)+"px),calc(-50% + "+(d.y-20-a.y)+"px)) rotate("+(attIdx===0?18:162)+"deg)"}
-      ],{duration:480,easing:"ease-in-out",fill:"forwards"});
+        {transform:"translate(-50%,-50%) rotate("+(attIdx===0?0:180)+"deg) scale(1)"},
+        {transform:"translate(calc(-50% + "+mx+"px),calc(-50% + "+my+"px)) rotate("+(attIdx===0?-16:196)+"deg) scale(1.15)",offset:0.55},
+        {transform:"translate(calc(-50% + "+(d.x-a.x)+"px),calc(-50% + "+(d.y-20-a.y)+"px)) rotate("+(attIdx===0?22:158)+"deg) scale(1)"}
+      ],{duration:540,easing:"ease-in-out",fill:"forwards"});
     }
-    return sleep(REDUCED?60:460);
+    setTimeout(function(){fxImpact(d.x,d.y-16,96,"#ffd23f");},REDUCED?0:480);
+    return sleep(REDUCED?80:580);
   }
   if(type==="boom"){
-    fxSpawn(starSVG(150,"#f08a24"),d.x,d.y-10,"fx-star",600);
-    fxSpawn(starSVG(90,"#e04f3f"),a.x,a.y-10,"fx-star",600);
-    return sleep(REDUCED?60:380);
+    var flash=fxSpawn("",d.x,d.y-12,"fx-flash",680);
+    if(flash){flash.style.width="240px";flash.style.height="240px";}
+    fxImpact(d.x,d.y-12,190,"#f08a24");
+    setTimeout(function(){fxImpact(a.x,a.y-12,112,"#e04f3f");},REDUCED?0:140);
+    fxShakeGame();
+    return sleep(REDUCED?80:620);
   }
   if(type==="jet"){
-    var jetSvg='<svg width="58" height="44" viewBox="0 0 58 44"><polygon points="55,6 36,34 29,24 15,30 23,19 13,12 28,14 41,3" fill="#d7eefb" stroke="#2f7d9d" stroke-width="2.6" stroke-linejoin="round"/><polygon points="15,30 8,42 24,35" fill="#f08a24" stroke="#b45f10" stroke-width="2.4" stroke-linejoin="round"/></svg>';
-    var el3=fxSpawn(jetSvg,a.x,a.y-44,"fx-plane",640);
+    var jetSvg='<svg width="92" height="70" viewBox="0 0 58 44"><polygon points="55,6 36,34 29,24 15,30 23,19 13,12 28,14 41,3" fill="#d7eefb" stroke="#2f7d9d" stroke-width="2.6" stroke-linejoin="round"/><polygon points="15,30 8,42 24,35" fill="#f08a24" stroke="#b45f10" stroke-width="2.4" stroke-linejoin="round"/></svg>';
+    var el3=fxSpawn(jetSvg,a.x,a.y-46,"fx-plane",720);
     if(el3&&el3.animate&&!REDUCED){
-      var mx3=(d.x-a.x)/2,my3=Math.min(a.y,d.y)-100-a.y;
+      var mx3=(d.x-a.x)/2,my3=Math.min(a.y,d.y)-115-a.y;
       el3.animate([
-        {transform:"translate(-50%,-50%) scaleX("+(attIdx===0?1:-1)+")"},
-        {transform:"translate(calc(-50% + "+mx3+"px),calc(-50% + "+my3+"px)) scaleX("+(attIdx===0?1:-1)+")",offset:0.55},
-        {transform:"translate(calc(-50% + "+(d.x-a.x)+"px),calc(-50% + "+(d.y-24-a.y)+"px)) scaleX("+(attIdx===0?1:-1)+")"}
-      ],{duration:480,easing:"ease-in-out",fill:"forwards"});
+        {transform:"translate(-50%,-50%) scaleX("+(attIdx===0?1:-1)+") scale(1)"},
+        {transform:"translate(calc(-50% + "+mx3+"px),calc(-50% + "+my3+"px)) scaleX("+(attIdx===0?1:-1)+") scale(1.18)",offset:0.55},
+        {transform:"translate(calc(-50% + "+(d.x-a.x)+"px),calc(-50% + "+(d.y-24-a.y)+"px)) scaleX("+(attIdx===0?1:-1)+") scale(1)"}
+      ],{duration:540,easing:"ease-in-out",fill:"forwards"});
     }
-    setTimeout(function(){fxSpawn(starSVG(72,"#ffd23f"),d.x,d.y-14,"fx-star",520);},REDUCED?0:400);
-    return sleep(REDUCED?60:500);
+    setTimeout(function(){fxImpact(d.x,d.y-16,118,"#ffd23f");},REDUCED?0:480);
+    return sleep(REDUCED?80:600);
   }
   if(type==="watergun"){
-    var drop='<svg width="34" height="44" viewBox="0 0 34 44"><path d="M17 3C17 3 4 20 4 29a13 12 0 0 0 26 0C30 20 17 3 17 3z" fill="#6fc3df" stroke="#2f7d9d" stroke-width="2.6" stroke-linejoin="round"/><path d="M11 28a6 6 0 0 0 5 7" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/></svg>';
-    var el4=fxSpawn(drop,a.x,a.y-40,"fx-plane",620);
-    if(el4&&el4.animate&&!REDUCED){
-      var mx4=(d.x-a.x)/2,my4=Math.min(a.y,d.y)-80-a.y;
-      el4.animate([
-        {transform:"translate(-50%,-50%) rotate("+(attIdx===0?24:-24)+"deg)"},
-        {transform:"translate(calc(-50% + "+mx4+"px),calc(-50% + "+my4+"px)) rotate(0deg)",offset:0.55},
-        {transform:"translate(calc(-50% + "+(d.x-a.x)+"px),calc(-50% + "+(d.y-30-a.y)+"px)) rotate("+(attIdx===0?-18:18)+"deg)"}
-      ],{duration:460,easing:"ease-in-out",fill:"forwards"});
+    /* a stream of drops, then a splash */
+    var drop='<svg width="40" height="52" viewBox="0 0 34 44"><path d="M17 3C17 3 4 20 4 29a13 12 0 0 0 26 0C30 20 17 3 17 3z" fill="#6fc3df" stroke="#2f7d9d" stroke-width="2.6" stroke-linejoin="round"/><path d="M11 28a6 6 0 0 0 5 7" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/></svg>';
+    for(var wi=0;wi<5;wi++){
+      (function(n){
+        setTimeout(function(){
+          var el4=fxSpawn(drop,a.x+dir*14,a.y-34,"fx-drop",640);
+          fxFly(el4,{x:a.x+dir*14,y:a.y-34},{x:d.x,y:d.y-26},72,dir*40,430);
+        },REDUCED?0:n*62);
+      })(wi);
     }
-    return sleep(REDUCED?60:480);
+    setTimeout(function(){
+      fxImpact(d.x,d.y-20,92,"#a8dcf2");
+      if(REDUCED)return;
+      for(var si=0;si<9;si++){
+        var sang=si*Math.PI*2/9,dist=44+((si*17)%30);
+        var splash=fxSpawn("",d.x,d.y-20,"fx-splash",580);
+        if(splash&&splash.animate)splash.animate([
+          {transform:"translate(-50%,-50%) scale(.7)",opacity:1},
+          {transform:"translate(calc(-50% + "+(Math.cos(sang)*dist)+"px),calc(-50% + "+(Math.sin(sang)*dist-16)+"px)) scale(1.15)",opacity:0}
+        ],{duration:520,easing:"ease-out",fill:"forwards"});
+      }
+    },REDUCED?0:470);
+    return sleep(REDUCED?80:620);
   }
   if(type==="roulette"){
-    fxPop(defIdx,"？");
-    return sleep(REDUCED?60:380);
+    /* the wheel itself spins over and lands on the rolled number */
+    var wheel=fxSpawn("<b>？</b>",a.x,a.y-52,"fx-wheel",820);
+    if(wheel&&wheel.animate&&!REDUCED){
+      wheel.animate([
+        {transform:"translate(-50%,-50%) rotate(0deg) scale(.7)"},
+        {transform:"translate(calc(-50% + "+((d.x-a.x)/2)+"px),calc(-50% + "+(Math.min(a.y,d.y)-120-a.y)+"px)) rotate("+(dir*540)+"deg) scale(1.05)",offset:0.55},
+        {transform:"translate(calc(-50% + "+(d.x-a.x)+"px),calc(-50% + "+(d.y-52-a.y)+"px)) rotate("+(dir*900)+"deg) scale(1)"}
+      ],{duration:620,easing:"cubic-bezier(.2,.8,.3,1)",fill:"forwards"});
+    }
+    setTimeout(function(){
+      if(wheel&&value!=null)wheel.innerHTML="<b>"+esc(String(value))+"</b>";
+      if(value>0)fxImpact(d.x,d.y-18,112,"#ffd23f");
+      else fxPop(defIdx,"0…空振り！");
+    },REDUCED?0:560);
+    return sleep(REDUCED?100:700);
   }
-  return sleep(60);
+  return sleep(80);
 }
 function fxShield(idx,big,sub){
   /* one big opaque shield over the defender, reduction written on
@@ -2556,6 +2718,20 @@ function fxShield(idx,big,sub){
     +'<span class="shield-text"><span class="st-big">'+esc(big||"ガード！")+'</span>'
     +(sub?'<span class="st-sub">'+esc(sub)+'</span>':"")+'</span>';
   fxSpawn(shield,c.x,c.y-6,"fx-shield",1700);
+  /* the attack visibly bounces off: ring + sparks at the shield face */
+  var ring=fxSpawn("",c.x,c.y-10,"fx-ring",620);
+  if(ring){ring.style.width="150px";ring.style.height="150px";
+    ring.style.borderColor="#7fd4dc";}
+  if(!REDUCED)for(var gi=0;gi<6;gi++){
+    var gang=(idx===0?Math.PI:0)+(gi-2.5)*0.42;
+    var gsp=fxSpawn("",c.x,c.y-16,"fx-spark",500);
+    if(gsp){gsp.style.width="54px";
+      gsp.style.background="linear-gradient(90deg,#e6fbff,#14919b)";
+      if(gsp.animate)gsp.animate([
+        {transform:"rotate("+(gang*180/Math.PI)+"deg) translateX(18px)",opacity:1},
+        {transform:"rotate("+(gang*180/Math.PI)+"deg) translateX(86px)",opacity:0}
+      ],{duration:470,easing:"ease-out",fill:"forwards"});}
+  }
   var f=document.querySelector(idx===0?"#left .fighter":"#right .fighter");
   if(f){f.classList.add("guarded");
     setTimeout(function(){f.classList.remove("guarded");},1650);}
@@ -2573,15 +2749,11 @@ function fxGlow(idx,label){
 }
 
 function fxBigHit(idx){
-  var game=document.getElementById("game");
-  if(game&&!REDUCED){
-    game.classList.remove("big-hit");void game.offsetWidth;
-    game.classList.add("big-hit");
-    setTimeout(function(){game.classList.remove("big-hit");},500);
-  }
+  fxShakeGame();
   var c=robotCenter(idx);
-  fxSpawn(starSVG(150,"#e04f3f"),c.x,c.y-10,"fx-star",760);
-  fxSpawn(starSVG(96,"#ffd23f"),c.x+(idx===0?-44:44),c.y+22,"fx-star",880);
+  fxImpact(c.x,c.y-12,176,"#e04f3f");
+  setTimeout(function(){fxImpact(c.x+(idx===0?-46:46),c.y+24,110,"#ffd23f");},
+    REDUCED?0:130);
 }
 var turnOrderTimer=null,turnOrderToken=0;
 var TURN_ORDER_MS=REDUCED?1150:1980;
@@ -3399,7 +3571,7 @@ function useCardLocal(playerIdx,handIdx){
       var chR=p.charge;
       var rawR=r+atkBonus(p)+chR;p.charge=0;
       log(p.name+"のポンコツルーレット…（エネルギー1"+(chR?"・やる気+"+chR:"")+"）");se("roulette");
-      return fxAttack(playerIdx,"roulette").then(function(){
+      return fxAttack(playerIdx,"roulette",r).then(function(){
         log("ルーレットの結果は"+r+"！"+(rawR!==r?" プラス込みで"+rawR+"ダメージ":""));
         if(rawR>0)se("punch");
         return dealDamage(playerIdx,1-playerIdx,rawR,
@@ -3537,7 +3709,7 @@ function weakPunchLocal(playerIdx,handIdx){
   var ch=p.charge;
   var raw=1+atkBonus(p)+ch;p.charge=0;
   log(p.name+"は"+DEFS[discarded].name+"を捨ててガラクタ投げ！（エネルギー1"+(ch?"・やる気+"+ch:"")+"）");se("punch");
-  return fxAttack(playerIdx,"punch").then(function(){
+  return fxAttack(playerIdx,"junk").then(function(){
     /* ガラクタ投げは攻撃カードではないので、マジックハンドでも盗めない（attackIdなし） */
     return dealDamage(playerIdx,1-playerIdx,raw,
       "ガラクタ投げ"+(ch?"（やる気+"+ch+"）":""),true);}).then(function(){
