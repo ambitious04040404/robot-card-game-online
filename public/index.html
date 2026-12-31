@@ -1941,8 +1941,8 @@
   /* ロボパンチ専用: よろっと前に出るだけの弱そうな突進 */
   .fighter.active .robot-wrap.lunge-r,.robot-wrap.lunge-r{animation:lungeR .55s ease-in-out}
   .fighter.active .robot-wrap.lunge-l,.robot-wrap.lunge-l{animation:lungeL .55s ease-in-out}
-  @keyframes lungeR{0%,100%{transform:translateX(0)}35%{transform:translateX(15px) translateY(2px) rotate(2deg) scale(1.01)}55%{transform:translateX(11px) rotate(-1deg)}}
-  @keyframes lungeL{0%,100%{transform:translateX(0)}35%{transform:translateX(-15px) translateY(2px) rotate(-2deg) scale(1.01)}55%{transform:translateX(-11px) rotate(1deg)}}
+  @keyframes lungeR{0%,100%{transform:translateX(0)}20%{transform:translateX(3px) translateY(3px) rotate(-2deg)}42%{transform:translateX(8px) translateY(4px) rotate(3deg)}62%{transform:translateX(5px) translateY(2px) rotate(-1deg)}}
+  @keyframes lungeL{0%,100%{transform:translateX(0)}20%{transform:translateX(-3px) translateY(3px) rotate(2deg)}42%{transform:translateX(-8px) translateY(4px) rotate(-3deg)}62%{transform:translateX(-5px) translateY(2px) rotate(1deg)}}
   .fighter.hit{animation:hitShake .45s ease-in-out}
   @keyframes hitShake{0%,100%{transform:translateX(0) rotate(0)}20%{transform:translateX(-8px) rotate(-1.2deg)}45%{transform:translateX(7px) rotate(1deg)}70%{transform:translateX(-4px)}}
   .fx-robot-clone{z-index:8;pointer-events:none;filter:drop-shadow(0 10px 10px rgba(60,35,10,.35))}
@@ -1954,8 +1954,9 @@
   @keyframes fxring{0%{transform:translate(-50%,-50%) scale(.25);opacity:1}
     100%{transform:translate(-50%,-50%) scale(1.6);opacity:0}}
   /* ロボパンチの弱い衝撃: 細いリング・小さい火花 */
-  .fx-ring-weak{border-width:3px;box-shadow:0 0 0 1px rgba(240,138,36,.35),0 0 8px 2px rgba(255,210,63,.45)}
-  .fx-spark-weak{height:4px;box-shadow:0 0 4px 1px rgba(240,138,36,.4)}
+  .fx-ring-weak{border-width:2px;opacity:.75;box-shadow:0 0 0 1px rgba(240,138,36,.2),0 0 5px 1px rgba(255,210,63,.3)}
+  .fx-spark-weak{height:3px;opacity:.8;box-shadow:0 0 3px 1px rgba(240,138,36,.25)}
+  .fx-star-weak{opacity:.7}
   .fx-spark{height:6px;border-radius:999px;background:linear-gradient(90deg,#fff3a6,#f08a24);
     transform-origin:0 50%;z-index:6;box-shadow:0 0 8px 2px rgba(240,138,36,.65);
     animation:fxspark .45s ease-out forwards}
@@ -2544,21 +2545,21 @@ function starSVG(size,color){
 function fxImpact(x,y,size,color,weak){
   /* star + expanding ring + sparks: the moment of contact.
      weak（ロボパンチ）だけ火花を少なく短くする。他の攻撃は従来通り */
-  fxSpawn(starSVG(size,color||"#ffd23f"),x,y,"fx-star",620);
+  fxSpawn(starSVG(size,color||"#ffd23f"),x,y,"fx-star"+(weak?" fx-star-weak":""),weak?480:620);
   var ring=fxSpawn("",x,y,"fx-ring"+(weak?" fx-ring-weak":""),580);
   if(ring){ring.style.width=size+"px";ring.style.height=size+"px";}
   if(REDUCED)return;
-  var sparkCount=weak?3:8;
+  var sparkCount=weak?2:8;
   for(var i=0;i<sparkCount;i++){
-    var ang=weak?(i-1)*0.9+0.4:i*Math.PI/4+0.4,len=size*(weak?0.4:0.62);
+    var ang=weak?(i-0.5)*0.9+0.4:i*Math.PI/4+0.4,len=size*(weak?0.3:0.62);
     var sp=fxSpawn("",x,y,"fx-spark"+(weak?" fx-spark-weak":""),470);
     if(!sp)continue;
     sp.style.width=len+"px";
     sp.style.transform="rotate("+(ang*180/Math.PI)+"deg)";
     if(sp.animate)sp.animate([
       {transform:"rotate("+(ang*180/Math.PI)+"deg) translateX(6px)",opacity:1},
-      {transform:"rotate("+(ang*180/Math.PI)+"deg) translateX("+(size*(weak?0.34:0.55))+"px)",opacity:0}
-    ],{duration:weak?340:450,easing:"ease-out",fill:"forwards"});
+      {transform:"rotate("+(ang*180/Math.PI)+"deg) translateX("+(size*(weak?0.26:0.55))+"px)",opacity:0}
+    ],{duration:weak?300:450,easing:"ease-out",fill:"forwards"});
   }
 }
 function fxShakeGame(){
@@ -2601,17 +2602,17 @@ function fxAttack(attIdx,type,value){
       setTimeout(function(){wrap.classList.remove("lunge-r","lunge-l");},580);}
     var clone=fxRobotClone(attIdx);
     if(clone&&clone.animate&&!REDUCED){
-      var reach=(d.x-a.x)*0.5;
+      var reach=(d.x-a.x)*0.42;
       clone.animate([
-        {transform:"translate(-50%,-50%) scale(.97)"},
-        {transform:"translate(calc(-50% - "+(dir*8)+"px),calc(-50% + 3px)) scale(.95) rotate("+(-dir*2)+"deg)",offset:0.22},
-        {transform:"translate(calc(-50% + "+(reach*0.55)+"px),calc(-50% + 5px)) scale(.96) rotate("+(dir*3)+"deg)",offset:0.4},
-        {transform:"translate(calc(-50% + "+reach+"px),calc(-50% + 2px)) scale(.98) rotate("+(dir*2)+"deg)",offset:0.55},
-        {transform:"translate(calc(-50% + "+(reach*0.9)+"px),calc(-50% + 4px)) scale(.96) rotate("+(-dir*1)+"deg)",offset:0.68},
-        {transform:"translate(-50%,-50%) scale(.97)",opacity:0.25}
-      ],{duration:640,easing:"ease-in-out",fill:"forwards"});
+        {transform:"translate(-50%,-50%) scale(.92)"},
+        {transform:"translate(calc(-50% - "+(dir*6)+"px),calc(-50% + 5px)) scale(.9) rotate("+(-dir*3)+"deg)",offset:0.22},
+        {transform:"translate(calc(-50% + "+(reach*0.5)+"px),calc(-50% + 8px)) scale(.9) rotate("+(dir*4)+"deg)",offset:0.4},
+        {transform:"translate(calc(-50% + "+reach+"px),calc(-50% + 5px)) scale(.92) rotate("+(dir*3)+"deg)",offset:0.58},
+        {transform:"translate(calc(-50% + "+(reach*0.88)+"px),calc(-50% + 7px)) scale(.9) rotate("+(-dir*2)+"deg)",offset:0.72},
+        {transform:"translate(-50%,-50%) scale(.92)",opacity:0.2}
+      ],{duration:700,easing:"ease-in-out",fill:"forwards"});
     }
-    setTimeout(function(){fxImpact(d.x-dir*18,d.y-12,64,"#ffd23f",true);},REDUCED?0:330);
+    setTimeout(function(){fxImpact(d.x-dir*22,d.y-10,42,"#ffd23f",true);},REDUCED?0:380);
     return sleep(REDUCED?80:560);
   }
   if(type==="junk"){
