@@ -166,21 +166,21 @@ try {
     html.includes("すぐ再戦！") && html.includes("すぐ次の戦いへ") &&
     html.includes("巻き返しチャンス！") && html.includes("fxBigHit") &&
     html.includes("あと1ダメージ！"));
-  check("攻撃演出（突進クローン・飛び道具・ビーム・ルーレット・ガード弾き・オンライン同期）",
-    html.includes("fx-robot-clone") && html.includes("function fxImpact(") &&
+  check("攻撃演出（ロケットパンチの飛ぶ拳・飛び道具・ビーム・ルーレット・ガード弾き・オンライン同期）",
+    html.includes("fx-fist") && html.includes("function fxImpact(") &&
     html.includes('fxAttack(playerIdx,"junk")') &&
     html.includes('fxAttack(playerIdx,"roulette",r)') &&
     html.includes("fx-wheel") && html.includes("fx-beam-core") &&
     html.includes("fx-splash") && html.includes("function fxShakeGame(") &&
     html.includes(".fighter.active .robot-wrap.lunge-r") &&
     html.includes('["fxAttack","fxNum","fxPop","fxResult","fxShield","fxDefeat","fxGlow","fxBigHit"]'));
-  check("ロボパンチだけさらに弱そうな演出（短いよろよろ突進・小さい薄い衝撃・少ない火花）",
-    html.includes("弱そうなポンコツパンチ") &&
-    html.includes("var reach=(d.x-a.x)*0.42") &&
-    html.includes('fxImpact(d.x-dir*22,d.y-10,42,"#ffd23f",true)') &&
+  check("ロボパンチはポロンって弱そうなロケットパンチ（拳だけ外れて飛んで戻る・本体は突進しない・小さい薄い衝撃）",
+    html.includes("ポロンって弱そうなロケットパンチ") &&
+    html.includes('fxSpawn(fistSvg,sx,sy,"fx-fist",1150)') &&
+    html.includes("fxImpact(tx+dir*16,ty,42") &&
+    !html.includes("fxRobotClone") && !html.includes("fx-robot-clone") &&
     html.includes("fx-ring-weak") && html.includes("fx-spark-weak") &&
     html.includes("fx-star-weak") && html.includes("var sparkCount=weak?2:8") &&
-    html.includes("translateX(8px)") && !html.includes("translateX(15px)") &&
     /* 他の攻撃の衝撃サイズは従来通り */
     html.includes('fxImpact(d.x,d.y-14,132,"#fff3a6")') &&
     html.includes('fxImpact(d.x,d.y-12,190,"#f08a24")'));
@@ -248,7 +248,7 @@ try {
     sw.includes('url.pathname.startsWith("/api/")') &&
     sw.includes('url.pathname === "/healthz"') &&
     sw.includes('if (request.method !== "GET") return;') &&
-    sw.includes('CACHE_VERSION = "v6"') &&
+    sw.includes('CACHE_VERSION = "v7"') &&
     sw.includes("self.skipWaiting()") &&
     sw.includes("self.clients.claim()") &&
     sw.includes('cache: "reload"') &&
@@ -257,8 +257,8 @@ try {
     sw.includes('"/assets/logo.webp"') &&
     sw.includes('"watergun.webp"') && sw.includes('"leader-blue.webp"'));
 
-  check("版表示と更新の自動反映（メニュー右下Ver.1.0.6・更新確認・対戦中はバナー）",
-    html.includes('id="app-version"') && html.includes("Ver.1.0.6") &&
+  check("版表示と更新の自動反映（メニュー右下Ver.1.0.7・更新確認・対戦中はバナー）",
+    html.includes('id="app-version"') && html.includes("Ver.1.0.7") &&
     html.includes('id="update-banner"') &&
     html.includes("新しい版があります。タップで更新") &&
     html.includes('updateViaCache:"none"') &&
@@ -269,6 +269,9 @@ try {
     html.includes("one-screen home + basic pick") &&
     html.includes("--bh:100svh") && html.includes("--bh:100svw") &&
     html.includes(".menu-btns{grid-template-columns:repeat(3,minmax(0,1fr))") &&
+    html.includes("#menu{display:grid;grid-template-rows:minmax(0,1fr) auto auto auto;") &&
+    html.includes("#menu h1 img{height:100%;max-height:100%;width:auto;") &&
+    html.includes("max-width:min(880px,98%)") &&
     html.includes("#modal.basic-modal .modal-body{overflow:hidden") &&
     html.includes("#modal.basic-detail-modal .detail-rows{display:grid;") &&
     html.includes('marketEl.style.gridTemplateColumns="1.5fr repeat("+G.market.items.length'));
