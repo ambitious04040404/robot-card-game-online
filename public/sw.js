@@ -4,7 +4,7 @@
    - 画像などの静的ファイルは stale-while-revalidate: すぐ表示して裏で更新する。
    - オンライン対戦の /api/ と /healthz は絶対にキャッシュしない（SSE・状態中継のため）。
    ファイル構成や事前保存リストを変えたら CACHE_VERSION を上げること。 */
-const CACHE_VERSION = "v7"; // Ver.1.0.6
+const CACHE_VERSION = "v8"; // Ver.1.0.8
 const CACHE_NAME = "garakuta-parts-" + CACHE_VERSION;
 
 const CARD_FILES = [

@@ -1940,6 +1940,30 @@
     .fighter-sub .charge-banner{display:inline-flex}
     .lethal-badge{font-size:11.5px;padding:0 9px;top:3px}
   }
+
+  /* ---------- 状況が一目で分かるチップ（Ver.1.0.8） ----------
+     装着中／未装着／次のターン（横向き）／裏向き を、短い状態タグと
+     色・枠線で区別する。タグはチップの内側に収め、回転や絶対配置は
+     使わないので、カードやパネルの枠からはみ出さない。 */
+  .fighter .chips{max-width:100%;box-sizing:border-box}
+  .fighter .chip{max-width:100%;box-sizing:border-box}
+  .chip-state{display:inline-block;vertical-align:1px;white-space:nowrap;
+    font-size:9px;font-weight:900;line-height:1.5;border-radius:999px;
+    padding:0 5px;margin-right:3px;color:#fff}
+  .chip.eq{border:2px solid #3d9d63}
+  .chip-state.eq{background:#2f7d4f}
+  .chip.uneq{background:#fff4e0;border:2px dashed var(--orange);color:#8a4d00}
+  .chip-state.uneq{background:var(--orange-d)}
+  button.chip.uneq:not(:disabled){box-shadow:0 0 0 1.5px var(--orange),0 3px 0 rgba(120,80,20,.25)}
+  button.chip.uneq:disabled{opacity:.62}
+  .chip.side{transform:none;border:2px solid #7a5fb5}
+  .chip-state.side{background:#7a5fb5}
+  .chip.sealed{border:2px dashed #2f7d9d}
+  .chip-state.sealed{background:#2f7d9d}
+  @media (prefers-color-scheme:dark){
+    .chip.uneq{background:#3d2c1c;color:#ffd9a8}
+    .chip.sealed{background:#17303d;color:#a8dcf5}
+  }
   /* ---------- strong attack effects ---------- */
   /* The active robot's idle bob (.fighter.active .robot-wrap) used to
      out-specify the lunge, so the attacker never visibly moved.
@@ -2115,7 +2139,7 @@
       <button class="menu-sub" id="btn-cards">カード一覧</button>
     </div>
     <button id="btn-install" hidden>ホーム画面に追加</button>
-    <div id="app-version" aria-label="アプリのバージョン">Ver.1.0.7</div>
+    <div id="app-version" aria-label="アプリのバージョン">Ver.1.0.8</div>
   </section>
   <button id="update-banner" hidden>新しい版があります。タップで更新</button>
 
@@ -4238,17 +4262,28 @@ function fighterHTML(idx,side){
   var p=G.players[idx];
   var pct=Math.max(0,Math.min(100,p.hp/maxHp(p)*100));
   var eq=Object.keys(p.equipped).filter(function(c){return p.equipped[c];})
-    .map(function(c){return '<span class="chip eq cat-parts fit-name">'+cardIcon(p.equipped[c],"sm")+esc(DEFS[p.equipped[c]].name)+statBadges(p.equipped[c])+'</span>';}).join("");
+    .map(function(c){return '<span class="chip eq cat-parts fit-name" title="装着中（'+CAT_NAME[c]+'枠）">'
+      +'<span class="chip-state eq">装着中・'+CAT_NAME[c]+'</span>'
+      +cardIcon(p.equipped[c],"sm")+esc(DEFS[p.equipped[c]].name)+statBadges(p.equipped[c])+'</span>';}).join("");
   var uneq=p.unequipped.map(function(id,i){
     var d=DEFS[id];
-    if(isHumanTurn()&&G.turn===idx)
-      return '<button class="chip cat-parts fit-name" data-equip="'+i+'" '+(G.energy<attachCost(id)?"disabled":"")+'>'+cardIcon(id,"sm")+esc(d.name)+statBadges(id)+'を付ける '+energyUse(attachCost(id))+'</button>';
-    return '<span class="chip cat-parts fit-name">'+cardIcon(id,"sm")+esc(d.name)+statBadges(id)+'（未装着）</span>';
+    var tag='<span class="chip-state uneq">未装着・'+CAT_NAME[d.cat]+'</span>';
+    if(isHumanTurn()&&G.turn===idx){
+      var lack=G.energy<attachCost(id);
+      return '<button class="chip uneq cat-parts fit-name" data-equip="'+i+'" '+(lack?"disabled":"")
+        +' title="まだ付けていない。付けるにはエネルギー'+attachCost(id)+'が必要">'
+        +tag+cardIcon(id,"sm")+esc(d.name)+statBadges(id)
+        +(lack?' エネルギー不足':' を付ける '+energyUse(attachCost(id)))+'</button>';
+    }
+    return '<span class="chip uneq cat-parts fit-name" title="まだ付けていない。付けるにはエネルギー'+attachCost(id)+'が必要">'
+      +tag+cardIcon(id,"sm")+esc(d.name)+statBadges(id)+' 付ける '+energyUse(attachCost(id))+'</span>';
   }).join("");
   var sealedChips=(p.sealed||[]).map(function(x){
-    return '<span class="chip sealed fit-name">'+cardIcon(x.id,"sm")+esc(DEFS[x.id].name)+'（裏向き）</span>';}).join("");
+    return '<span class="chip sealed fit-name" title="裏向き：次の自分のターン使えない">'
+      +'<span class="chip-state sealed">裏向き</span>'+cardIcon(x.id,"sm")+esc(DEFS[x.id].name)+'</span>';}).join("");
   var pend=p.pending.map(function(c){
-    return '<span class="chip side cat-'+DEFS[c].grp+' fit-name">'+cardIcon(c,"sm")+esc(DEFS[c].name)+statBadges(c)+'（横向き）</span>';}).join("");
+    return '<span class="chip side cat-'+DEFS[c].grp+' fit-name" title="横向き：次の自分のターンに手札へ入って使える">'
+      +'<span class="chip-state side">次のターン</span>'+cardIcon(c,"sm")+esc(DEFS[c].name)+statBadges(c)+'</span>';}).join("");
   var nextPunch=2+atkBonus(p)+p.charge;
   var stats='<span class="attack-total">攻撃合計 パンチ'+nextPunch+'</span>'
     +"（装備+"+atkBonus(p)+(p.charge?"・やる気+"+p.charge:"")+"）"
@@ -5500,7 +5535,7 @@ refreshInstallButton();
 /* 新しい版をすぐ反映する: 登録時にHTTPキャッシュを使わず更新確認し、
    新しいservice workerが有効になったら、メニューでは自動で再読み込み、
    対戦中は勝手に切らないよう更新バナーを出す。設定（localStorage）は残る。 */
-var APP_VERSION="Ver.1.0.7";
+var APP_VERSION="Ver.1.0.8";
 (function(){
   var v=document.getElementById("app-version");
   if(v)v.textContent=APP_VERSION;
