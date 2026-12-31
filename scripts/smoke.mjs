@@ -248,7 +248,7 @@ try {
     sw.includes('url.pathname.startsWith("/api/")') &&
     sw.includes('url.pathname === "/healthz"') &&
     sw.includes('if (request.method !== "GET") return;') &&
-    sw.includes('CACHE_VERSION = "v8"') &&
+    sw.includes('CACHE_VERSION = "v9"') &&
     sw.includes("self.skipWaiting()") &&
     sw.includes("self.clients.claim()") &&
     sw.includes('cache: "reload"') &&
@@ -257,8 +257,8 @@ try {
     sw.includes('"/assets/logo.webp"') &&
     sw.includes('"watergun.webp"') && sw.includes('"leader-blue.webp"'));
 
-  check("版表示と更新の自動反映（メニュー右下Ver.1.0.8・更新確認・対戦中はバナー）",
-    html.includes('id="app-version"') && html.includes("Ver.1.0.8") &&
+  check("版表示と更新の自動反映（メニュー右下Ver.1.0.9・更新確認・対戦中はバナー）",
+    html.includes('id="app-version"') && html.includes("Ver.1.0.9") &&
     html.includes('id="update-banner"') &&
     html.includes("新しい版があります。タップで更新") &&
     html.includes('updateViaCache:"none"') &&
@@ -276,6 +276,15 @@ try {
     html.includes('chip-state sealed">裏向き</span>') &&
     html.includes(".chip.side{transform:none") &&
     html.includes(".fighter .chip{max-width:100%;box-sizing:border-box}"));
+  check("カード詳細がスクロールなし1画面・名前と効果が全部表示（場・手札・一覧、枠からはみ出さない）",
+    html.includes("card detail + names/effects fully visible") &&
+    html.includes("#modal.detail-modal,#modal.basic-detail-modal{") &&
+    html.includes("overflow:hidden;\n    width:min(860px,100%)") &&
+    html.includes("height:min(300px,calc(var(--bh)*.54))") &&
+    html.includes(".pile-foot .mn{white-space:normal;overflow:visible;text-overflow:clip;") &&
+    html.includes(".pile-foot .stat-badge,.hand-foot .stat-badge{") &&
+    html.includes(".gcell .gname .pick-cost{position:static") &&
+    html.includes(".gcell .gdesc{white-space:normal;overflow:visible;overflow-wrap:anywhere;"));
   check("ホームと基本を拾うところがスクロールなし1画面（BO3/BO5の場も1列）",
     html.includes("one-screen home + basic pick") &&
     html.includes("--bh:100svh") && html.includes("--bh:100svw") &&
