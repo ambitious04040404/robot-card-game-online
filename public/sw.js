@@ -4,7 +4,7 @@
    - 画像などの静的ファイルは stale-while-revalidate: すぐ表示して裏で更新する。
    - オンライン対戦の /api/ と /healthz は絶対にキャッシュしない（SSE・状態中継のため）。
    ファイル構成や事前保存リストを変えたら CACHE_VERSION を上げること。 */
-const CACHE_VERSION = "v5";
+const CACHE_VERSION = "v6"; // Ver.1.0.6
 const CACHE_NAME = "garakuta-parts-" + CACHE_VERSION;
 
 const CARD_FILES = [
@@ -30,11 +30,20 @@ const PRECACHE_URLS = [
 ];
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(PRECACHE_URLS))
-      .then(() => self.skipWaiting())
-  );
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    // HTTPキャッシュの古い画面を事前保存しないよう、必ずネットから取り直す。
+    // 1つ失敗しても新しい版の有効化自体は止めない。
+    await Promise.allSettled(PRECACHE_URLS.map(async (url) => {
+      const res = await fetch(url, { cache: "reload" });
+      if (isCacheable(res)) await cache.put(url, res);
+    }));
+    await self.skipWaiting();
+  })());
+});
+
+self.addEventListener("message", (event) => {
+  if (event.data && event.data.type === "SKIP_WAITING") self.skipWaiting();
 });
 
 self.addEventListener("activate", (event) => {
@@ -54,7 +63,7 @@ function isCacheable(response) {
 async function networkFirst(request) {
   const cache = await caches.open(CACHE_NAME);
   try {
-    const response = await fetch(request);
+    const response = await fetch(request.url, { cache: "no-store", credentials: "same-origin" });
     if (isCacheable(response)) {
       // "/" と "/index.html" のどちらで開いてもオフラインで開けるよう両方へ保存
       const copy = response.clone();
@@ -75,7 +84,7 @@ async function networkFirst(request) {
 async function staleWhileRevalidate(request, event) {
   const cache = await caches.open(CACHE_NAME);
   const cached = await cache.match(request, { ignoreSearch: false });
-  const update = fetch(request)
+  const update = fetch(request.url, { cache: "no-cache", credentials: "same-origin" })
     .then((response) => {
       if (isCacheable(response)) return cache.put(request, response.clone()).then(() => response);
       return response;
@@ -102,10 +111,13 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  if (request.mode === "navigate") {
+  if (request.mode === "navigate" ||
+      url.pathname === "/index.html" || url.pathname === "/manifest.webmanifest") {
     event.respondWith(networkFirst(request));
     return;
   }
+  // service worker自体はブラウザの更新確認に任せ、キャッシュ経由で返さない
+  if (url.pathname === "/sw.js") return;
 
   // 同じサイトの静的ファイルと Google Fonts（文字表示用）だけ保存する
   const isSameOrigin = url.origin === self.location.origin;

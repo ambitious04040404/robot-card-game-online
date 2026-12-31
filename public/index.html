@@ -67,6 +67,13 @@
     box-shadow:var(--shadow)}
   @media (prefers-color-scheme:dark){#btn-install{color:var(--teal)}}
   #btn-install[hidden]{display:none!important}
+  #menu{position:relative}
+  #app-version{position:absolute;right:8px;bottom:4px;font-size:11px;font-weight:700;
+    color:var(--ink);opacity:.55;pointer-events:none}
+  #update-banner{position:fixed;left:50%;top:calc(8px + env(safe-area-inset-top,0px));
+    transform:translateX(-50%);z-index:9999;padding:10px 18px;border-radius:999px;
+    background:var(--teal);color:#fff;font-size:15px;box-shadow:var(--shadow)}
+  #update-banner[hidden]{display:none!important}
   #btn-install:active{transform:translateY(2px);box-shadow:none}
   #menu.has-install h1 img{max-height:38svh}
   .install-steps{font-size:16px;line-height:1.8;margin:8px 0;padding-left:1.4em}
@@ -1995,6 +2002,88 @@
     .fx-ring,.fx-spark,.fx-splash,.fx-flash,.fx-beam{animation-duration:.01s}
   }
 
+  /* ---------- one-screen home + basic pick (no scroll) ----------
+     --bh is the board height: viewport height in landscape, viewport
+     width in portrait (the app is rotated there). Home, the supply
+     row (basic + 5 or 6 random piles) and the basic-set detail /
+     picker are all sized from it so nothing needs scrolling, while
+     card names and effect badges stay readable. */
+  :root{--bh:100svh}
+  @media (orientation:portrait){:root{--bh:100svw}}
+  html,body{overflow:hidden}
+  #menu{gap:clamp(4px,calc(var(--bh)*.014),10px);padding:4px 8px;overflow:hidden}
+  #menu h1 img{width:auto;max-width:min(620px,94vw);height:min(240px,calc(var(--bh)*.30));
+    max-height:min(240px,calc(var(--bh)*.30));object-fit:contain}
+  @media (orientation:portrait){#menu h1 img{max-width:94svh}}
+  #menu.has-install h1 img{height:min(210px,calc(var(--bh)*.26));
+    max-height:min(210px,calc(var(--bh)*.26))}
+  .format-row{width:min(680px,96%);padding:4px 8px;gap:6px}
+  .format-btn{padding:4px 6px;font-size:13.5px;line-height:1.25}
+  .format-btn small{display:inline;margin-left:6px;font-size:10px}
+  .menu-btns{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;
+    width:min(680px,96%)}
+  .menu-btns .menu-tut{grid-column:auto}
+  .big-btn{padding:clamp(7px,calc(var(--bh)*.022),14px) 6px;
+    font-size:clamp(14px,calc(var(--bh)*.042),19px);white-space:nowrap}
+  .menu-sub{padding:clamp(6px,calc(var(--bh)*.018),12px) 4px;
+    font-size:clamp(12.5px,calc(var(--bh)*.036),16px);white-space:nowrap}
+  #btn-install{padding:4px 14px;font-size:12.5px}
+  /* supply row: basic + 5 (BO3) / 6 (BO5) piles in one row, foot compact */
+  #supply{min-height:0;overflow:hidden}
+  #market{grid-template-rows:minmax(0,1fr);overflow:hidden;min-height:0}
+  .mkt.pile{min-height:0}
+  .pile-foot{padding:2px 3px 3px;gap:0}
+  .pile-foot .mn{font-size:clamp(11px,calc(var(--bh)*.034),14.5px);line-height:1.15}
+  .pile-foot .stat-badge{font-size:clamp(10px,calc(var(--bh)*.030),12.5px);
+    padding:0 7px;line-height:1.3;white-space:nowrap}
+  .pile-foot .stat-badges{flex-wrap:nowrap;justify-content:center;max-width:100%}
+  .basic-stock-line{font-size:10px;line-height:1.2}
+  .pile-imgs.basic-imgs img{width:38%;max-height:92%}
+  /* basic-set detail + picker: whole frame visible, body never scrolls */
+  #overlay{padding:8px}
+  #modal.basic-modal,#modal.basic-detail-modal{
+    width:min(760px,100%);max-width:min(760px,100%);max-height:100%;
+    padding:7px 11px 8px;overflow:hidden;display:flex;flex-direction:column}
+  #modal.basic-modal .modal-head,#modal.basic-detail-modal .modal-head{
+    margin:-7px -11px 4px;padding:5px 11px 4px;flex:none}
+  #modal.basic-modal .modal-body{overflow:hidden;flex:1 1 auto;min-height:0}
+  #modal.basic-modal .modal-body::after{height:0}
+  #modal.basic-modal .modal-body>p{font-size:10.5px;line-height:1.3;margin:0}
+  #modal.basic-modal .rule-h{margin:4px 0 0;font-size:11.5px;line-height:1.3}
+  #modal.basic-modal .pick-grid{gap:5px;margin-top:4px}
+  #modal.basic-modal .basic-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #modal.basic-modal .weak-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
+  #modal.basic-modal .pick-grid button{padding:4px 6px;min-height:0}
+  #modal.basic-modal .pick-grid .pn{font-size:11.5px;line-height:1.15}
+  #modal.basic-modal .pick-grid .pd{font-size:9.5px;line-height:1.25}
+  #modal.basic-modal .pick-grid .stat-badge{font-size:10.5px;padding:1px 6px}
+  #modal.basic-modal .mbtns,#modal.basic-detail-modal .mbtns{
+    margin-top:5px;padding:0;gap:7px;flex:none}
+  #modal.basic-modal .mbtns button,#modal.basic-detail-modal .mbtns button{
+    min-height:32px;padding:5px 8px;font-size:13.5px}
+  #modal.basic-detail-modal .detail-head{gap:8px;align-items:center;flex:none}
+  #modal.basic-detail-modal .detail-icon .card-icon{
+    width:auto;height:min(64px,calc(var(--bh)*.16))}
+  #modal.basic-detail-modal .detail-name{font-size:15.5px;line-height:1.2;margin:0}
+  #modal.basic-detail-modal .detail-desc{font-size:11.5px;line-height:1.35;
+    padding:5px 8px;margin-top:4px}
+  #modal.basic-detail-modal .detail-rows{display:grid;
+    grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-top:5px;flex:none}
+  #modal.basic-detail-modal .detail-rows .row{padding:4px 7px;
+    font-size:11px;line-height:1.3;gap:2px 5px}
+  #modal.basic-detail-modal .detail-rows .row .card-icon{
+    width:auto;height:min(72px,calc(var(--bh)*.18))}
+  #modal.basic-detail-modal p.detail-note{margin:4px 0 0;font-size:11.5px}
+  @media (orientation:landscape) and (max-height:400px),
+         (orientation:portrait) and (max-width:400px){
+    #menu h1 img{height:calc(var(--bh)*.24);max-height:calc(var(--bh)*.24)}
+    #menu.has-install h1 img{height:calc(var(--bh)*.20);
+      max-height:calc(var(--bh)*.20)}
+    #modal.basic-detail-modal .detail-desc{font-size:10.5px}
+    #modal.basic-detail-modal .detail-rows .row .card-icon{
+      height:calc(var(--bh)*.14)}
+  }
+
 </style>
 </head>
 <body>
@@ -2019,7 +2108,9 @@
       <button class="menu-sub" id="btn-cards">カード一覧</button>
     </div>
     <button id="btn-install" hidden>ホーム画面に追加</button>
+    <div id="app-version" aria-label="アプリのバージョン">Ver.1.0.6</div>
   </section>
+  <button id="update-banner" hidden>新しい版があります。タップで更新</button>
 
   <!-- game -->
   <section id="game">
@@ -5405,11 +5496,58 @@ document.getElementById("btn-install").onclick=function(){
     +'<p>CPU対戦や2人対戦はオフラインでも遊べるよ。オンライン対戦だけネット接続が必要だよ。</p>');
 };
 refreshInstallButton();
+/* 新しい版をすぐ反映する: 登録時にHTTPキャッシュを使わず更新確認し、
+   新しいservice workerが有効になったら、メニューでは自動で再読み込み、
+   対戦中は勝手に切らないよう更新バナーを出す。設定（localStorage）は残る。 */
+var APP_VERSION="Ver.1.0.6";
+(function(){
+  var v=document.getElementById("app-version");
+  if(v)v.textContent=APP_VERSION;
+})();
 if("serviceWorker" in navigator&&
    (window.location.protocol==="https:"||window.location.hostname==="localhost"||
     window.location.hostname==="127.0.0.1")){
+  var hadController=!!navigator.serviceWorker.controller;
+  var updateReloading=false;
+  function showUpdateBanner(){
+    var b=document.getElementById("update-banner");
+    if(!b)return;
+    b.hidden=false;
+    b.onclick=function(){window.location.reload();};
+  }
+  function onNewVersion(){
+    if(!hadController||updateReloading)return;
+    /* 対戦中（Gあり）は自動再読み込みで対戦を切らず、案内だけ出す */
+    if(typeof G!=="undefined"&&G){showUpdateBanner();return;}
+    var key="garakuta-reloaded-"+APP_VERSION;
+    try{
+      if(sessionStorage.getItem(key)){showUpdateBanner();return;}
+      sessionStorage.setItem(key,"1");
+    }catch(e){}
+    updateReloading=true;
+    window.location.reload();
+  }
+  navigator.serviceWorker.addEventListener("controllerchange",onNewVersion);
   window.addEventListener("load",function(){
-    navigator.serviceWorker.register("/sw.js",{scope:"/"}).catch(function(){});
+    navigator.serviceWorker.register("/sw.js",{scope:"/",updateViaCache:"none"})
+      .then(function(reg){
+        function check(){reg.update().catch(function(){});}
+        check();
+        document.addEventListener("visibilitychange",function(){
+          if(document.visibilityState==="visible")check();
+        });
+        window.addEventListener("focus",check);
+        setInterval(check,60000);
+        reg.addEventListener("updatefound",function(){
+          var nw=reg.installing;
+          if(!nw)return;
+          nw.addEventListener("statechange",function(){
+            if(nw.state==="installed"&&navigator.serviceWorker.controller){
+              if(nw.postMessage)nw.postMessage({type:"SKIP_WAITING"});
+            }
+          });
+        });
+      }).catch(function(){});
   });
 }
 document.getElementById("btn-field").onclick=function(){
