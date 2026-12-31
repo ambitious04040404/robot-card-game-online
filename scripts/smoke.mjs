@@ -203,7 +203,7 @@ try {
     html.includes("promptEvent.prompt()") &&
     html.includes("共有ボタン") && html.includes("「ホーム画面に追加」") &&
     html.includes('window.matchMedia("(display-mode: standalone)")') &&
-    html.includes('navigator.serviceWorker.register("/sw.js",{scope:"/"})'));
+    html.includes('navigator.serviceWorker.register("/sw.js",{scope:"/",updateViaCache:"none"})'));
   const manifestRes = await fetch(base + "/manifest.webmanifest");
   const manifest = await manifestRes.json();
   check("manifest配信（名前・横画面・standalone・アイコン192/512/maskable）",
@@ -248,10 +248,30 @@ try {
     sw.includes('url.pathname.startsWith("/api/")') &&
     sw.includes('url.pathname === "/healthz"') &&
     sw.includes('if (request.method !== "GET") return;') &&
-    sw.includes("cache.addAll(PRECACHE_URLS)") &&
+    sw.includes('CACHE_VERSION = "v6"') &&
+    sw.includes("self.skipWaiting()") &&
+    sw.includes("self.clients.claim()") &&
+    sw.includes('cache: "reload"') &&
+    sw.includes('cache: "no-store"') &&
+    sw.includes('type === "SKIP_WAITING"') &&
     sw.includes('"/assets/logo.webp"') &&
     sw.includes('"watergun.webp"') && sw.includes('"leader-blue.webp"'));
 
+  check("版表示と更新の自動反映（メニュー右下Ver.1.0.6・更新確認・対戦中はバナー）",
+    html.includes('id="app-version"') && html.includes("Ver.1.0.6") &&
+    html.includes('id="update-banner"') &&
+    html.includes("新しい版があります。タップで更新") &&
+    html.includes('updateViaCache:"none"') &&
+    html.includes("reg.update()") &&
+    html.includes('"controllerchange"') &&
+    html.includes('postMessage({type:"SKIP_WAITING"})'));
+  check("ホームと基本を拾うところがスクロールなし1画面（BO3/BO5の場も1列）",
+    html.includes("one-screen home + basic pick") &&
+    html.includes("--bh:100svh") && html.includes("--bh:100svw") &&
+    html.includes(".menu-btns{grid-template-columns:repeat(3,minmax(0,1fr))") &&
+    html.includes("#modal.basic-modal .modal-body{overflow:hidden") &&
+    html.includes("#modal.basic-detail-modal .detail-rows{display:grid;") &&
+    html.includes('marketEl.style.gridTemplateColumns="1.5fr repeat("+G.market.items.length'));
   const host = (await post("/api/rooms", { name: "ホスト" })).json;
   check("ルーム作成", !!host.code && host.idx === 0);
   const hostEvents = [], guestEvents = [];
