@@ -65,10 +65,10 @@ try {
     !html.includes("matchIntroSeq") &&
     html.includes("試合開始！　第1戦") &&
     html.includes("TURN_ORDER_MS=REDUCED?1150:1980"));
-  check("ランダム5種類演出（対戦開始時、先攻/後攻演出の前、オンライン同期）",
-    html.includes('id="market-reveal"') && html.includes("今回のランダム5種類！") &&
+  check("ランダム種類演出（対戦開始時、先攻/後攻演出の前、オンライン同期）",
+    html.includes('id="market-reveal"') && html.includes("今回のランダム") &&
     html.includes("fxMarketReveal(G.market.items)") &&
-    html.includes("MARKET_REVEAL_MS=REDUCED?900:2600") &&
+    html.includes("marketRevealMs()") &&
     html.includes("220+i*320") &&
     html.includes("lastMarketKey") &&
     html.indexOf("fxMarketReveal(G.market.items);") <
@@ -147,6 +147,25 @@ try {
     html.includes('id:G.players[1].hand[handIdx]') &&
     html.includes("G.players[1].hand[intent.handIdx]!==intent.id") &&
     html.includes("if(G.busy){done();return;}"));
+  check("BO3/BO5設定（デフォルトBO3・保存・紙版ルール）",
+    html.includes('id="fmt-bo3"') && html.includes('id="fmt-bo5"') &&
+    html.includes('localStorage.getItem("robot-format")==="bo5"?"bo5":"bo3"') &&
+    html.includes('localStorage.setItem("robot-format",k)') &&
+    html.includes('bo5:{key:"bo5",label:"BO5（紙版ルール）",short:"BO5",winsNeeded:3,baseHp:[3,3,3,4,4],') &&
+    html.includes("marketTypes:6,stockEach:3,basicStock:4") &&
+    html.includes("marketTypes:5,stockEach:2,basicStock:3"));
+  check("BO5は全モード共通・オンラインはホスト設定が状態で届く",
+    html.includes("G={mode:mode,format:f.key,") &&
+    html.includes("if(G.wins[winner]>=winsNeeded())") &&
+    html.includes("function rulesHTML()") &&
+    html.includes("部屋を作る側の設定") &&
+    html.includes("winStars(G.wins[0])"));
+  check("UI強化（倒せる表示・危険予告・攻撃合計・マッチポイント・再戦導線）",
+    html.includes("倒せる！") && html.includes("危険予告：やる気+") &&
+    html.includes("攻撃合計 パンチ") && html.includes("マッチポイント") &&
+    html.includes("すぐ再戦！") && html.includes("すぐ次の戦いへ") &&
+    html.includes("巻き返しチャンス！") && html.includes("fxBigHit") &&
+    html.includes("あと1ダメージ！"));
   check("最新ルール文言（欲張りアーム0/水鉄砲裏向き/予備バッテリー2）",
     html.includes("欲張りアーム") && html.includes("裏向き") && html.includes("付けるエネルギー2"));
   const img = await fetch(base + "/assets/cards/watergun.webp");
