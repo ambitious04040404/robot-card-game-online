@@ -1952,9 +1952,10 @@
   @keyframes lungeL{0%,100%{transform:translateX(0)}20%{transform:translateX(-3px) translateY(3px) rotate(2deg)}42%{transform:translateX(-8px) translateY(4px) rotate(-3deg)}62%{transform:translateX(-5px) translateY(2px) rotate(1deg)}}
   .fighter.hit{animation:hitShake .45s ease-in-out}
   @keyframes hitShake{0%,100%{transform:translateX(0) rotate(0)}20%{transform:translateX(-8px) rotate(-1.2deg)}45%{transform:translateX(7px) rotate(1deg)}70%{transform:translateX(-4px)}}
-  .fx-robot-clone{z-index:8;pointer-events:none;filter:drop-shadow(0 10px 10px rgba(60,35,10,.35))}
-  .fx-robot-clone svg{width:100%;height:100%;display:block}
-  .fx-robot-clone.flip svg{transform:scaleX(-1)}
+  /* ロボパンチ: 拳だけポロンと外れて飛ぶロケットパンチ */
+  .fx-fist{z-index:8;pointer-events:none;
+    filter:drop-shadow(0 6px 6px rgba(60,35,10,.35))}
+  .fx-fist svg{display:block}
   .fx-ring{border:6px solid #ffd23f;border-radius:50%;z-index:6;
     box-shadow:0 0 0 3px rgba(240,138,36,.55),0 0 24px 6px rgba(255,210,63,.7);
     animation:fxring .55s ease-out forwards}
@@ -2011,23 +2012,30 @@
   :root{--bh:100svh}
   @media (orientation:portrait){:root{--bh:100svw}}
   html,body{overflow:hidden}
-  #menu{gap:clamp(4px,calc(var(--bh)*.014),10px);padding:4px 8px;overflow:hidden}
-  #menu h1 img{width:auto;max-width:min(620px,94vw);height:min(240px,calc(var(--bh)*.30));
-    max-height:min(240px,calc(var(--bh)*.30));object-fit:contain}
-  @media (orientation:portrait){#menu h1 img{max-width:94svh}}
-  #menu.has-install h1 img{height:min(210px,calc(var(--bh)*.26));
-    max-height:min(210px,calc(var(--bh)*.26))}
-  .format-row{width:min(680px,96%);padding:4px 8px;gap:6px}
-  .format-btn{padding:4px 6px;font-size:13.5px;line-height:1.25}
+  /* home is a grid: the logo row takes every pixel the format row,
+     the buttons and the install row do not need, so the logo is as
+     large as possible and nothing is ever cut off, in landscape or
+     in the rotated portrait layout */
+  #menu{display:grid;grid-template-rows:minmax(0,1fr) auto auto auto;
+    justify-items:center;align-content:stretch;height:100%;max-height:100%;
+    gap:clamp(3px,calc(var(--bh)*.010),8px);padding:2px 8px;overflow:hidden}
+  #menu h1{height:100%;min-height:0;width:100%;display:flex;
+    align-items:center;justify-content:center}
+  #menu h1 img{height:100%;max-height:100%;width:auto;
+    max-width:min(880px,98%);object-fit:contain}
+  #menu.has-install h1 img{height:100%;max-height:100%}
+  .format-row{width:min(760px,98%);padding:3px 8px;gap:6px}
+  .format-btn{padding:3px 6px;font-size:13px;line-height:1.25;white-space:nowrap}
   .format-btn small{display:inline;margin-left:6px;font-size:10px}
   .menu-btns{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;
-    width:min(680px,96%)}
-  .menu-btns .menu-tut{grid-column:auto}
-  .big-btn{padding:clamp(7px,calc(var(--bh)*.022),14px) 6px;
-    font-size:clamp(14px,calc(var(--bh)*.042),19px);white-space:nowrap}
-  .menu-sub{padding:clamp(6px,calc(var(--bh)*.018),12px) 4px;
-    font-size:clamp(12.5px,calc(var(--bh)*.036),16px);white-space:nowrap}
-  #btn-install{padding:4px 14px;font-size:12.5px}
+    width:min(760px,98%)}
+  .menu-btns .menu-tut{grid-column:auto;
+    font-size:clamp(11px,calc(var(--bh)*.031),13.5px);letter-spacing:-.02em}
+  .big-btn{padding:clamp(6px,calc(var(--bh)*.018),12px) 4px;
+    font-size:clamp(14px,calc(var(--bh)*.040),18px);white-space:nowrap}
+  .menu-sub{padding:clamp(5px,calc(var(--bh)*.015),10px) 4px;
+    font-size:clamp(12px,calc(var(--bh)*.033),15px);white-space:nowrap}
+  #btn-install{padding:3px 14px;font-size:12px}
   /* supply row: basic + 5 (BO3) / 6 (BO5) piles in one row, foot compact */
   #supply{min-height:0;overflow:hidden}
   #market{grid-template-rows:minmax(0,1fr);overflow:hidden;min-height:0}
@@ -2076,9 +2084,8 @@
   #modal.basic-detail-modal p.detail-note{margin:4px 0 0;font-size:11.5px}
   @media (orientation:landscape) and (max-height:400px),
          (orientation:portrait) and (max-width:400px){
-    #menu h1 img{height:calc(var(--bh)*.24);max-height:calc(var(--bh)*.24)}
-    #menu.has-install h1 img{height:calc(var(--bh)*.20);
-      max-height:calc(var(--bh)*.20)}
+    #menu h1 img{height:100%;max-height:100%}
+    #menu.has-install h1 img{height:100%;max-height:100%}
     #modal.basic-detail-modal .detail-desc{font-size:10.5px}
     #modal.basic-detail-modal .detail-rows .row .card-icon{
       height:calc(var(--bh)*.14)}
@@ -2108,7 +2115,7 @@
       <button class="menu-sub" id="btn-cards">カード一覧</button>
     </div>
     <button id="btn-install" hidden>ホーム画面に追加</button>
-    <div id="app-version" aria-label="アプリのバージョン">Ver.1.0.6</div>
+    <div id="app-version" aria-label="アプリのバージョン">Ver.1.0.7</div>
   </section>
   <button id="update-banner" hidden>新しい版があります。タップで更新</button>
 
@@ -2660,20 +2667,6 @@ function fxShakeGame(){
   game.classList.add("big-hit");
   setTimeout(function(){game.classList.remove("big-hit");},580);
 }
-function fxRobotClone(idx){
-  /* fly a copy of the robot on the fx layer: the real one lives in a
-     panel with overflow:hidden, so a charge inside it gets clipped */
-  var wrap=document.querySelector(idx===0?"#left .robot-wrap":"#right .robot-wrap");
-  if(!wrap)return null;
-  var c=robotCenter(idx);
-  var el=fxSpawn(wrap.innerHTML,c.x,c.y,
-    "fx-robot-clone"+(wrap.classList.contains("flip")?" flip":""),760);
-  if(el){
-    el.style.width=Math.max(70,wrap.offsetWidth)+"px";
-    el.style.height=Math.max(60,wrap.offsetHeight)+"px";
-  }
-  return el;
-}
 function fxFly(el,from,to,arc,spin,dur){
   if(!el||!el.animate||REDUCED)return;
   var mx=(to.x-from.x)/2,my=Math.min(from.y,to.y)-arc-from.y;
@@ -2687,24 +2680,32 @@ function fxAttack(attIdx,type,value){
   var defIdx=1-attIdx,a=robotCenter(attIdx),d=robotCenter(defIdx);
   var dir=attIdx===0?1:-1;
   if(type==="punch"){
-    /* 弱そうなポンコツパンチ: よろよろ近づいて、ぽこんと当たって戻る */
-    var wrap=document.querySelector(attIdx===0?"#left .robot-wrap":"#right .robot-wrap");
-    if(wrap&&!REDUCED){wrap.classList.add(attIdx===0?"lunge-r":"lunge-l");
-      setTimeout(function(){wrap.classList.remove("lunge-r","lunge-l");},580);}
-    var clone=fxRobotClone(attIdx);
-    if(clone&&clone.animate&&!REDUCED){
-      var reach=(d.x-a.x)*0.42;
-      clone.animate([
-        {transform:"translate(-50%,-50%) scale(.92)"},
-        {transform:"translate(calc(-50% - "+(dir*6)+"px),calc(-50% + 5px)) scale(.9) rotate("+(-dir*3)+"deg)",offset:0.22},
-        {transform:"translate(calc(-50% + "+(reach*0.5)+"px),calc(-50% + 8px)) scale(.9) rotate("+(dir*4)+"deg)",offset:0.4},
-        {transform:"translate(calc(-50% + "+reach+"px),calc(-50% + 5px)) scale(.92) rotate("+(dir*3)+"deg)",offset:0.58},
-        {transform:"translate(calc(-50% + "+(reach*0.88)+"px),calc(-50% + 7px)) scale(.9) rotate("+(-dir*2)+"deg)",offset:0.72},
-        {transform:"translate(-50%,-50%) scale(.92)",opacity:0.2}
-      ],{duration:700,easing:"ease-in-out",fill:"forwards"});
+    /* ポロンって弱そうなロケットパンチ: 本体はその場で、拳だけが
+       外れてよろよろ飛んで、ぽこんと当たって落ちて戻ってくる */
+    var fistSvg='<svg width="86" height="62" viewBox="0 0 86 62">'
+      +'<path d="M4 31q7-9 14 0t14 0" fill="none" stroke="#7d8a93" stroke-width="4" stroke-linecap="round"/>'
+      +'<rect x="30" y="18" width="15" height="27" rx="4" fill="#fffaf0" stroke="#8f2f24" stroke-width="3"/>'
+      +'<ellipse cx="61" cy="27" rx="20" ry="18" fill="#e04f3f" stroke="#8f2f24" stroke-width="3.2"/>'
+      +'<ellipse cx="74" cy="39" rx="8" ry="11" transform="rotate(-24 74 39)" fill="#e04f3f" stroke="#8f2f24" stroke-width="3.2"/>'
+      +'<path d="M52 16q7-5 15-1M50 27q8-4 16 0" fill="none" stroke="#ffb3a6" stroke-width="3.6" stroke-linecap="round"/></svg>';
+    var sx=a.x+dir*44,sy=a.y-20,tx=d.x-dir*34,ty=d.y-16;
+    var fist=fxSpawn(fistSvg,sx,sy,"fx-fist",1150);
+    if(fist&&fist.animate&&!REDUCED){
+      var flip=attIdx===0?"":" scaleX(-1)";
+      var dx=tx-sx,dy=ty-sy;
+      fist.animate([
+        {transform:"translate(-50%,-50%)"+flip+" rotate(0deg) scale(.9)",opacity:1},
+        {transform:"translate(calc(-50% - "+(dir*10)+"px),calc(-50% + 4px))"+flip+" rotate("+(-dir*9)+"deg) scale(.9)",offset:0.14},
+        {transform:"translate(calc(-50% + "+(dx*0.34)+"px),calc(-50% + "+(dy*0.34+16)+"px))"+flip+" rotate("+(dir*13)+"deg) scale(.94)",offset:0.36},
+        {transform:"translate(calc(-50% + "+(dx*0.68)+"px),calc(-50% + "+(dy*0.68-8)+"px))"+flip+" rotate("+(-dir*11)+"deg) scale(.96)",offset:0.52},
+        {transform:"translate(calc(-50% + "+dx+"px),calc(-50% + "+dy+"px))"+flip+" rotate("+(dir*6)+"deg) scale(1)",offset:0.64},
+        {transform:"translate(calc(-50% + "+(dx*0.94)+"px),calc(-50% + "+(dy+26)+"px))"+flip+" rotate("+(dir*38)+"deg) scale(.94)",offset:0.76},
+        {transform:"translate(calc(-50% + "+(dx*0.42)+"px),calc(-50% + "+(dy*0.42+22)+"px))"+flip+" rotate("+(-dir*22)+"deg) scale(.92)",offset:0.90},
+        {transform:"translate(-50%,-50%)"+flip+" rotate(0deg) scale(.9)",opacity:0.25}
+      ],{duration:1050,easing:"ease-in-out",fill:"forwards"});
     }
-    setTimeout(function(){fxImpact(d.x-dir*22,d.y-10,42,"#ffd23f",true);},REDUCED?0:380);
-    return sleep(REDUCED?80:560);
+    setTimeout(function(){fxImpact(tx+dir*16,ty,42,"#ffd23f",true);},REDUCED?0:640);
+    return sleep(REDUCED?80:800);
   }
   if(type==="junk"){
     /* ガラクタ投げ: a spinning chunk of junk arcs over */
@@ -5499,7 +5500,7 @@ refreshInstallButton();
 /* 新しい版をすぐ反映する: 登録時にHTTPキャッシュを使わず更新確認し、
    新しいservice workerが有効になったら、メニューでは自動で再読み込み、
    対戦中は勝手に切らないよう更新バナーを出す。設定（localStorage）は残る。 */
-var APP_VERSION="Ver.1.0.6";
+var APP_VERSION="Ver.1.0.7";
 (function(){
   var v=document.getElementById("app-version");
   if(v)v.textContent=APP_VERSION;
