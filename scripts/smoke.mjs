@@ -166,6 +166,14 @@ try {
     html.includes("すぐ再戦！") && html.includes("すぐ次の戦いへ") &&
     html.includes("巻き返しチャンス！") && html.includes("fxBigHit") &&
     html.includes("あと1ダメージ！"));
+  check("攻撃演出（突進クローン・飛び道具・ビーム・ルーレット・ガード弾き・オンライン同期）",
+    html.includes("fx-robot-clone") && html.includes("function fxImpact(") &&
+    html.includes('fxAttack(playerIdx,"junk")') &&
+    html.includes('fxAttack(playerIdx,"roulette",r)') &&
+    html.includes("fx-wheel") && html.includes("fx-beam-core") &&
+    html.includes("fx-splash") && html.includes("function fxShakeGame(") &&
+    html.includes(".fighter.active .robot-wrap.lunge-r") &&
+    html.includes('["fxAttack","fxNum","fxPop","fxResult","fxShield","fxDefeat","fxGlow","fxBigHit"]'));
   check("最新ルール文言（欲張りアーム0/水鉄砲裏向き/予備バッテリー2）",
     html.includes("欲張りアーム") && html.includes("裏向き") && html.includes("付けるエネルギー2"));
   const img = await fetch(base + "/assets/cards/watergun.webp");
