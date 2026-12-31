@@ -248,7 +248,7 @@ try {
     sw.includes('url.pathname.startsWith("/api/")') &&
     sw.includes('url.pathname === "/healthz"') &&
     sw.includes('if (request.method !== "GET") return;') &&
-    sw.includes('CACHE_VERSION = "v7"') &&
+    sw.includes('CACHE_VERSION = "v8"') &&
     sw.includes("self.skipWaiting()") &&
     sw.includes("self.clients.claim()") &&
     sw.includes('cache: "reload"') &&
@@ -257,14 +257,25 @@ try {
     sw.includes('"/assets/logo.webp"') &&
     sw.includes('"watergun.webp"') && sw.includes('"leader-blue.webp"'));
 
-  check("版表示と更新の自動反映（メニュー右下Ver.1.0.7・更新確認・対戦中はバナー）",
-    html.includes('id="app-version"') && html.includes("Ver.1.0.7") &&
+  check("版表示と更新の自動反映（メニュー右下Ver.1.0.8・更新確認・対戦中はバナー）",
+    html.includes('id="app-version"') && html.includes("Ver.1.0.8") &&
     html.includes('id="update-banner"') &&
     html.includes("新しい版があります。タップで更新") &&
     html.includes('updateViaCache:"none"') &&
     html.includes("reg.update()") &&
     html.includes('"controllerchange"') &&
     html.includes('postMessage({type:"SKIP_WAITING"})'));
+  check("状況チップが一目で分かる（装着中・枠／未装着・付けるエネルギー／次のターン／裏向き、枠からはみ出さない）",
+    html.includes("状況が一目で分かるチップ") &&
+    html.includes('chip-state eq">装着中・') &&
+    html.includes('chip-state uneq">未装着・') &&
+    html.includes("まだ付けていない。付けるにはエネルギー") &&
+    html.includes("エネルギー不足") &&
+    html.includes('chip-state side">次のターン</span>') &&
+    html.includes("横向き：次の自分のターンに手札へ入って使える") &&
+    html.includes('chip-state sealed">裏向き</span>') &&
+    html.includes(".chip.side{transform:none") &&
+    html.includes(".fighter .chip{max-width:100%;box-sizing:border-box}"));
   check("ホームと基本を拾うところがスクロールなし1画面（BO3/BO5の場も1列）",
     html.includes("one-screen home + basic pick") &&
     html.includes("--bh:100svh") && html.includes("--bh:100svw") &&
