@@ -1850,6 +1850,89 @@
          (orientation:portrait) and (max-height:760px){
     #topbar #net-status{display:none}
   }
+
+  /* ---------- BO3/BO5 setting + UI強化 (紙版テスト相当) ---------- */
+  .format-row{display:flex;align-items:center;gap:8px;width:min(560px,92%);
+    background:var(--panel);border:2px solid var(--line);border-radius:16px;
+    padding:7px 10px;box-shadow:0 4px 0 rgba(120,80,20,.18)}
+  .format-label{font-weight:900;white-space:nowrap;font-size:14px}
+  .format-btns{display:grid;grid-template-columns:1fr 1fr;gap:6px;flex:1;min-width:0}
+  .format-btn{padding:8px 6px;font-size:14px;background:var(--panel2);
+    border:2.5px solid var(--line);box-shadow:0 3px 0 rgba(120,80,20,.22);
+    transition:transform .08s,box-shadow .08s,border-color .12s}
+  .format-btn small{display:block;font-size:10.5px;color:var(--sub);font-weight:800}
+  .format-btn.sel{border-color:var(--orange);background:#fff1de;
+    box-shadow:0 0 0 2px var(--orange),0 4px 0 rgba(120,80,20,.28)}
+  @media (prefers-color-scheme:dark){.format-btn.sel{background:#3d2c1c}}
+  .format-btn:active,.big-btn:active,.menu-sub:active{transform:translateY(3px);
+    box-shadow:0 1px 0 rgba(120,80,20,.25)}
+  @media (orientation:landscape) and (max-height:520px),
+         (orientation:portrait) and (max-width:520px){
+    .format-row{padding:4px 8px;gap:6px}
+    .format-btn{padding:5px 4px;font-size:12.5px}
+    .format-btn small{font-size:9.5px}
+    .format-label{font-size:12px}
+    #menu h1 img{max-height:34svh}
+  }
+  /* tactile cards/buttons: thickness, lift when usable, sink on press */
+  .mkt.pile,.hcard{transition:transform .1s ease,box-shadow .1s ease,border-color .12s}
+  .mkt.pile.pickable,.hcard.usable{transform:translateY(-3px);
+    box-shadow:0 0 0 2.5px var(--orange),0 8px 0 rgba(120,80,20,.24),0 12px 18px rgba(90,60,20,.18)}
+  .mkt.pile.pickable:active,.hcard.usable:active{transform:translateY(2px);
+    box-shadow:0 0 0 2px var(--orange),0 2px 0 rgba(120,80,20,.25)}
+  #actions button{box-shadow:0 4px 0 rgba(120,80,20,.22);
+    transition:transform .08s,box-shadow .08s}
+  #actions button:not(:disabled):active{transform:translateY(3px);box-shadow:0 1px 0 rgba(120,80,20,.25)}
+  #actions button.lethal{border-color:var(--red);background:#fde3df;color:var(--red);
+    box-shadow:0 0 0 2.5px var(--red),0 5px 0 rgba(160,40,30,.3);
+    animation:lethalPulse .7s ease-in-out infinite alternate}
+  .hcard.lethal{border-color:var(--red);
+    box-shadow:0 0 0 3px var(--red),0 8px 0 rgba(160,40,30,.28),0 12px 18px rgba(160,40,30,.22);
+    animation:lethalPulse .7s ease-in-out infinite alternate}
+  .lethal-badge{position:absolute;top:5px;left:50%;transform:translateX(-50%);z-index:4;
+    background:var(--red);color:#fff;border:2px solid #fff;border-radius:999px;
+    padding:1px 12px;font-size:14px;font-weight:900;white-space:nowrap;
+    box-shadow:0 3px 8px rgba(0,0,0,.35)}
+  @keyframes lethalPulse{from{filter:brightness(1)}to{filter:brightness(1.13)}}
+  .fighter.low-hp{border-color:var(--red);
+    box-shadow:0 0 0 2.5px var(--red),0 0 18px rgba(224,79,63,.45)}
+  .fighter.match-point{border-color:#f0b429;
+    box-shadow:0 0 0 2.5px #f0b429,0 0 18px rgba(240,180,41,.5)}
+  .badge.danger{background:var(--red);color:#fff}
+  .badge.matchpoint{background:#f0b429;color:#5b3a00}
+  .badge.stars{background:var(--panel2);color:var(--orange-d);border:1.5px solid var(--orange);
+    font-size:12px;letter-spacing:.08em}
+  @media (prefers-color-scheme:dark){.badge.stars{color:var(--orange)}}
+  .next-punch{font-weight:900;color:var(--red);white-space:nowrap}
+  .attack-total{font-weight:900;white-space:nowrap}
+  #tb-wins.match-point{background:#fff1de;border-color:#f0b429;color:#8a5a00}
+  @media (prefers-color-scheme:dark){#tb-wins.match-point{background:#3d2c1c;color:#ffd23f}}
+  .mr-big{position:absolute;top:5px;left:5px;z-index:4;background:#f0b429;color:#5b3a00;
+    border:2px solid #fff;border-radius:999px;padding:0 9px;font-size:12px;font-weight:900;
+    box-shadow:0 3px 8px rgba(0,0,0,.3)}
+  .mr-item{position:relative}
+  #game.big-hit{animation:bigHitShake .45s ease-in-out}
+  @keyframes bigHitShake{0%,100%{transform:translate(0,0)}
+    20%{transform:translate(-6px,2px)}40%{transform:translate(6px,-2px)}
+    60%{transform:translate(-4px,-1px)}80%{transform:translate(4px,1px)}}
+  #modal.battle-modal .mbtns button.primary{font-size:18px;padding:13px;
+    box-shadow:0 0 0 2.5px var(--orange),0 6px 0 rgba(120,80,20,.3);
+    animation:lethalPulse .8s ease-in-out infinite alternate}
+  .comeback-note{background:#fff1de;border:2px solid var(--orange);border-radius:12px;
+    padding:7px 10px;font-weight:900}
+  @media (prefers-color-scheme:dark){.comeback-note{background:#3d2c1c}}
+  @media (prefers-reduced-motion:reduce){
+    .hcard.lethal,#actions button.lethal,
+    #modal.battle-modal .mbtns button.primary,#game.big-hit{animation:none}
+    .mkt.pile,.hcard,#actions button,.format-btn{transition:none}
+  }
+
+  @media (orientation:landscape) and (max-height:520px),
+         (orientation:portrait) and (max-width:520px){
+    .fighter .badge.stars,.fighter .badge.matchpoint{display:none}
+    .fighter-sub .charge-banner{display:inline-flex}
+    .lethal-badge{font-size:11.5px;padding:0 9px;top:3px}
+  }
 </style>
 </head>
 <body>
@@ -1858,6 +1941,13 @@
   <section id="menu">
     <h1><img src="assets/logo.webp" alt="ガラクタパーツ大戦"></h1>
     <div id="menu-robots" hidden></div>
+    <div class="format-row" role="group" aria-label="対戦形式の設定">
+      <span class="format-label">対戦形式</span>
+      <div class="format-btns">
+        <button class="format-btn" id="fmt-bo3" aria-pressed="true">BO3（通常）<small>先に2勝・ランダム5種類</small></button>
+        <button class="format-btn" id="fmt-bo5" aria-pressed="false">BO5（紙版ルール）<small>先に3勝・ランダム6種類</small></button>
+      </div>
+    </div>
     <div class="menu-btns">
       <button class="big-btn cpu" id="btn-cpu">CPU対戦</button>
       <button class="big-btn duo" id="btn-duo">2人対戦（同じ端末）</button>
@@ -1875,7 +1965,7 @@
       <span class="pill" id="tb-battle">第1戦</span>
       <span class="pill" id="tb-wins">0 - 0</span>
       <span class="pill" id="net-status" hidden></span>
-      <span class="pill supply-pill">基本＋ランダムに5種類（タップで詳細）<span id="pick-info"></span></span>
+      <span class="pill supply-pill"><span id="supply-label">基本＋ランダムに5種類（タップで詳細）</span><span id="pick-info"></span></span>
       <span id="cat-legend" hidden></span>
       <span class="sp"></span>
       <button class="icon-btn" id="btn-sound2" aria-label="音楽と効果音の切り替え">♪ ON</button>
@@ -1942,7 +2032,7 @@ var DEFS = {
   cheer:   {grp:"item", name:"応援",           kind:"card", cls:"sup", desc:"エネルギー1で使用：このターンエネルギー+2（実質もう1行動できる）", cost:1},
   pushjunk:{grp:"item", name:"ガラクタ押し付け", kind:"card", cls:"sup", desc:"エネルギー0で使用：相手の山札の一番上に効果なしカード「ガラクタ」1枚を置く。ガラクタは相手のデッキに残り続ける", cost:0.5},
   recycle: {grp:"item", name:"ガラクタ回収",     kind:"card", cls:"sup", desc:"エネルギー0で使用：自分か相手の捨て札から好きなカード1枚を選んで手札に加える（ガラクタ回収自体は選べない）。選んだカードは自分のデッキに残り続ける", cost:1},
-  garakuta:{grp:"item", name:"ガラクタ",       kind:"card", cls:"sup", desc:"効果なし。引いても手札に残るだけ（ガラクタ投げの弾にはできる）。BO3を通してデッキに残る"},
+  garakuta:{grp:"item", name:"ガラクタ",       kind:"card", cls:"sup", desc:"効果なし。引いても手札に残るだけ（ガラクタ投げの弾にはできる）。対戦を通してデッキに残る"},
   hp1:  {grp:"parts", name:"段ボールボディ", kind:"equip", cat:"hp",  val:1, cost:1, desc:"装備：最大HP+1、付けた時HP1回復"},
   atk1: {grp:"parts", name:"バネアーム",   kind:"equip", cat:"atk", val:1, cost:1, desc:"装備：攻撃力+1"},
   hp2:  {grp:"parts", name:"冷蔵庫ボディ",   kind:"equip", cat:"hp",  val:2, cost:2, desc:"装備：最大HP+2、付けた時HP2回復"},
@@ -1955,7 +2045,34 @@ var BASIC = ["punch","shield","charge"];
 /* 基本セットの在庫は3セットを2人で共有。基本を使った拾い方
    （基本2枚／基本1枚＋0.5のカード1枚）で1セット減る。
    基本を使わない0.5同士では減らない。同じ基本カード2枚も拾える。 */
-var BASIC_STOCK = 3;
+/* 対戦形式: BO3（通常）とBO5（紙版ルール）。設定はこの端末に保存され、
+   オンライン対戦では部屋を作る側（ホスト）の設定が対戦全体に使われる。
+   対戦中は G.format が正で、ゲストはホストの状態を受け取って同じ形式になる。 */
+var FORMATS={
+  bo3:{key:"bo3",label:"BO3（通常）",short:"BO3",winsNeeded:2,baseHp:[3,3,4],
+    marketTypes:5,stockEach:2,basicStock:3},
+  bo5:{key:"bo5",label:"BO5（紙版ルール）",short:"BO5",winsNeeded:3,baseHp:[3,3,3,4,4],
+    marketTypes:6,stockEach:3,basicStock:4}
+};
+var matchFormat=(function(){
+  try{return localStorage.getItem("robot-format")==="bo5"?"bo5":"bo3";}
+  catch(e){return "bo3";}
+})();
+function fmt(){
+  if(typeof G!=="undefined"&&G&&FORMATS[G.format])return FORMATS[G.format];
+  return FORMATS[matchFormat]||FORMATS.bo3;
+}
+function baseHpAt(battle){var f=fmt();return f.baseHp[Math.min(battle,f.baseHp.length)-1];}
+function winsNeeded(){return fmt().winsNeeded;}
+function winStars(n){
+  var need=winsNeeded(),out="";
+  for(var i=0;i<need;i++)out+=(i<n?"★":"☆");
+  return out;
+}
+function isMatchPoint(idx){
+  return !!(G&&!G.battleOver&&G.wins[idx]===winsNeeded()-1);
+}
+var BASIC_STOCK = 3; /* チュートリアル用（BO3固定） */
 function basicStockLeft(){
   return (typeof G!=="undefined"&&G&&G.market&&typeof G.market.basicStock==="number")
     ? G.market.basicStock : 0;
@@ -1969,9 +2086,9 @@ function basicComboAvailable(){
   return basicStockLeft()>0||weakInMarket().length>=2;
 }
 var WEAK  = ["paper","boom","roulette","bag","pushjunk"]; /* 拾う0.5：基本1枚と組むか、別種類の0.5同士で組んで合計1で拾う（弱目3種＋お買い物袋＋ガラクタ押し付け） */
-function initialStock(id){return 2;} /* ランダム候補は全種各2（弱目も2） */
+function initialStock(id){return fmt().stockEach;} /* BO3は各2、BO5は各3 */
 var POOL  = ["hp1","atk1","heal","cannon","jet","watergun","fridge","reflect","magichand","junkshield","junk","tidy","bag","cheer","pushjunk","recycle","paper","boom","roulette","hp2","atk2","red1","bigcharge","battery","extraarm"]; /* ランダム候補25種（在庫は全種各2） */
-var BASE_HP = [3,3,4];
+var BASE_HP = [3,3,4]; /* BO3の基礎HP。実対戦は fmt().baseHp を使う */
 var CAT_NAME = {hp:"HP", atk:"攻撃", red:"軽減", energy:"エネルギー"};
 var GROUP_NAME = {action:"アクション", guard:"ガード", item:"アイテム", parts:"パーツ"};
 var GROUP_ORDER = ["action","guard","item","parts"];
@@ -2455,6 +2572,17 @@ function fxGlow(idx,label){
   if(label)fxPop(idx,label);
 }
 
+function fxBigHit(idx){
+  var game=document.getElementById("game");
+  if(game&&!REDUCED){
+    game.classList.remove("big-hit");void game.offsetWidth;
+    game.classList.add("big-hit");
+    setTimeout(function(){game.classList.remove("big-hit");},500);
+  }
+  var c=robotCenter(idx);
+  fxSpawn(starSVG(150,"#e04f3f"),c.x,c.y-10,"fx-star",760);
+  fxSpawn(starSVG(96,"#ffd23f"),c.x+(idx===0?-44:44),c.y+22,"fx-star",880);
+}
 var turnOrderTimer=null,turnOrderToken=0;
 var TURN_ORDER_MS=REDUCED?1150:1980;
 function hideTurnOrder(){
@@ -2479,7 +2607,8 @@ function fxTurnOrder(firstPlayer,battle){
     : mine
       ? "あなたが先に動くよ。最初のターンはエネルギー1"
       : esc(firstName)+"が先に動くよ。あなたは手札"+G.players[viewer].hand.length+"枚で待機";
-  var heading=battle===1?'試合開始！　第1戦':'第'+battle+'戦スタート';
+  var heading=(battle===1?'試合開始！　第1戦':'第'+battle+'戦スタート')
+    +'　'+fmt().short+(isMatchPoint(0)||isMatchPoint(1)?'　マッチポイント！':"");
   el.innerHTML='<div class="turn-order-card '+((duo||mine)?"first":"second")+'">'
     +'<div class="turn-order-battle">'+heading+'</div>'
     +'<div class="turn-order-main">'+main+'</div>'
@@ -2498,13 +2627,13 @@ function fxTurnOrder(firstPlayer,battle){
   },TURN_ORDER_MS-(REDUCED?30:220));
 }
 var marketRevealTimer=null,marketRevealToken=0;
-var MARKET_REVEAL_MS=REDUCED?900:2600;
+function marketRevealMs(){return REDUCED?900:(fmt().marketTypes>=6?2950:2600);}
 function hideMarketReveal(){
   var el=document.getElementById("market-reveal");
   if(el){el.hidden=true;el.innerHTML="";el.classList.remove("leaving");}
 }
 function fxMarketReveal(items){
-  /* 対戦開始時、ランダムに5種類がどれになるかを1枚ずつめくって見せる。
+  /* 対戦開始時、ランダムな種類がどれになるかを1枚ずつめくって見せる。
      items は G.market.items（{id,stock}）か id の配列。 */
   var el=document.getElementById("market-reveal");
   if(!el||!items||!items.length)return;
@@ -2512,7 +2641,8 @@ function fxMarketReveal(items){
     var id=typeof it==="string"?it:it.id;
     var d=DEFS[id];
     var delay=REDUCED?0:220+i*320;
-    return '<div class="mr-item"><div class="mr-flip">'
+    var big=(d.cost>=2||id==="cannon"||id==="battery"||id==="extraarm");
+    return '<div class="mr-item">'+(big?'<span class="mr-big">大物！</span>':"")+'<div class="mr-flip">'
       +'<div class="mr-inner" style="animation-delay:'+delay+'ms">'
       +'<div class="mr-face mr-back"><span class="mr-q">？</span>'
       +'<span class="mr-back-sub">ガラクタ</span></div>'
@@ -2523,10 +2653,11 @@ function fxMarketReveal(items){
       +'<span class="mr-cost" style="animation-delay:'+(delay+360)+'ms">拾う '
       +d.cost+'</span></div>';
   }).join("");
+  var f=fmt();
   el.innerHTML='<div class="market-reveal-card">'
-    +'<div class="market-reveal-title">今回のランダム5種類！</div>'
-    +'<div class="market-reveal-sub">基本セット＋この5種類が場に出るよ（在庫は各2枚）</div>'
-    +'<div class="market-reveal-grid">'+cards+'</div></div>';
+    +'<div class="market-reveal-title">'+f.short+'　今回のランダム'+f.marketTypes+'種類！</div>'
+    +'<div class="market-reveal-sub">基本セット（在庫'+f.basicStock+'セット）＋この'+f.marketTypes+'種類が場に出るよ（在庫は各'+f.stockEach+'枚）</div>'
+    +'<div class="market-reveal-grid" style="grid-template-columns:repeat('+f.marketTypes+',minmax(0,1fr))">'+cards+'</div></div>';
   el.hidden=false;
   el.classList.remove("leaving");
   se("marketReveal");
@@ -2537,7 +2668,7 @@ function fxMarketReveal(items){
     el.classList.add("leaving");
     setTimeout(function(){if(token===marketRevealToken)hideMarketReveal();},
       REDUCED?0:220);
-  },Math.max(0,MARKET_REVEAL_MS-220));
+  },Math.max(0,marketRevealMs()-220));
 }
 function clearConfetti(){
   var layer=document.getElementById("confetti");
@@ -2601,7 +2732,7 @@ function equipRank(id){return id==="battery"?2:id==="extraarm"?1:DEFS[id].val;}
    next own turn -- or from the first turn of the next battle if it was
    already equipped -- the +1 is included (first turn: 1+1=2). */
 function turnEnergy(p){return (G.turnCount===0?1:2)+energyBonus(p);}
-function maxHp(p){return (G?BASE_HP[G.battle-1]:3)+hpBonus(p);}
+function maxHp(p){return (G?baseHpAt(G.battle):3)+hpBonus(p);}
 function isHumanTurn(){
   if(!G||G.battleOver)return false;
   if(G.mode==="online")return G.turn===NET.idx;
@@ -2620,17 +2751,19 @@ function startMatch(mode){
   var p0=newPlayer(mode==="cpu"?"あなた":mode==="online"?NET.names[0]:"プレイヤー1",false);
   var p1=newPlayer(mode==="cpu"?"CPUロボ":mode==="online"?NET.names[1]:"プレイヤー2",mode==="cpu");
   [p0,p1].forEach(function(p){p.deck=["punch","punch","shield","shield","charge"];});
-  var items=shuffle(POOL.slice()).slice(0,5).map(function(id){return{id:id,stock:initialStock(id)};});
-  G={mode:mode,players:[p0,p1],wins:[0,0],battle:1,turn:0,energy:2,
+  var f=FORMATS[matchFormat]||FORMATS.bo3;
+  var items=shuffle(POOL.slice()).slice(0,f.marketTypes)
+    .map(function(id){return{id:id,stock:f.stockEach};});
+  G={mode:mode,format:f.key,players:[p0,p1],wins:[0,0],battle:1,turn:0,energy:2,
      picksUsed:0,pickLimit:1,turnCount:0,firstPlayer:0,battleOver:false,
      matchId:Date.now()+"-"+Math.random().toString(36).slice(2),turnOrderSeq:0,
      weakMode:false,busy:false,log:[],lastHit:-1,winnerIdx:-1,defeatedIdx:-1,celebrate:false,
-     market:{basicStock:BASIC_STOCK,items:items}};
+     market:{basicStock:f.basicStock,items:items}};
   document.getElementById("menu").style.display="none";
   document.getElementById("game").style.display="flex";
   var first=Math.random()<0.5?0:1;
-  log("対戦開始！ ランダムに5種類は "+items.map(function(i){return DEFS[i.id].name;}).join("・"));
-  /* Intro order: setupBattle runs ランダムに5種類 -> 試合開始！／
+  log("対戦開始！ "+f.label+"・先に"+f.winsNeeded+"勝。ランダムに"+f.marketTypes+"種類は "+items.map(function(i){return DEFS[i.id].name;}).join("・"));
+  /* Intro order: setupBattle runs ランダム種類 -> 試合開始！／
      先攻・後攻 before anyone can act. render() here also broadcasts
      the state so the online guest runs the same sequence from its
      own perspective on receipt. */
@@ -2652,7 +2785,7 @@ function setupBattle(firstPlayer,handSizes,opts){
     drawCards(p,handSizes[i]);
   });
   var firstBonus=energyBonus(G.players[firstPlayer]);
-  log("第"+G.battle+"戦スタート！ HP"+BASE_HP[G.battle-1]+"、先攻は"+G.players[firstPlayer].name
+  log("第"+G.battle+"戦スタート！ HP"+baseHpAt(G.battle)+"、先攻は"+G.players[firstPlayer].name
     +"（最初のターンはエネルギー"+(1+firstBonus)+(firstBonus?"・予備バッテリー+1込み":"")+"）");
   if(opts&&opts.intro===false){beginTurn();return;}
   /* Show 先攻！／後攻！ before anyone can act. Energy/pick limit are
@@ -2663,14 +2796,14 @@ function setupBattle(firstPlayer,handSizes,opts){
   G.energy=turnEnergy(G.players[firstPlayer]);
   G.picksUsed=0;G.pickLimit=1+pickBonus(G.players[firstPlayer]);
   G.busy=true;
-  /* 対戦開始時（第1戦の最初）だけ、先にランダム5種類が決まる演出。
+  /* 対戦開始時（第1戦の最初）だけ、先にランダムな種類が決まる演出。
      引き分けの再戦や第2・3戦では市場は変わらないので出さない。
      Online, the guest keys the same reveal off matchId on receipt. */
   var showMarket=G.battle===1&&!G.marketShown;
   if(showMarket)G.marketShown=true;
   render();
   var seq=G.turnOrderSeq;
-  var marketMs=showMarket?MARKET_REVEAL_MS:0;
+  var marketMs=showMarket?marketRevealMs():0;
   if(showMarket)fxMarketReveal(G.market.items);
   setTimeout(function(){
     if(G!==gameAtSetup||G.turnOrderSeq!==seq||G.battleOver)return;
@@ -2829,6 +2962,7 @@ function dealDamage(attIdx,defIdx,raw,label,allowShield,attackId){
       +(reduced>0?"（"+raw+"−"+reduced+"軽減）":"")
       +"（HP "+Math.max(0,def.hp)+"/"+maxHp(def)+"）");
     render();
+    if(dmg>=3)fxBigHit(defIdx);
     if(reduced>0){
       /* shield / armour cut it: big shield with the reduction on it,
          verdict pill above showing raw -> final, damage number below
@@ -2964,11 +3098,12 @@ function checkBattleEnd(){
     if(G.mode==="cpu"&&winner===1)se("lose");else se("win");
     fxConfetti();fxPop(winner,"勝利！");
   },REDUCED?300:1400);
-  if(G.wins[winner]>=2){
+  if(G.wins[winner]>=winsNeeded()){
     afterScene(function(){
       netBattleChoice(G.players[winner].name+"の勝ち！",
-        "<p>"+G.wins[0]+" - "+G.wins[1]+" で決着。おつかれさま！</p>",
-        [{label:"もう一度対戦（再戦）",value:"rematch",cls:"primary"},
+        "<p>"+fmt().short+"　"+winStars(G.wins[0])+" - "+winStars(G.wins[1])
+        +"（"+G.wins[0]+" - "+G.wins[1]+"）で決着。おつかれさま！</p>",
+        [{label:"すぐ再戦！",value:"rematch",cls:"primary"},
          {label:"メニューに戻る",value:"menu"}],null,"battle-modal").then(function(v){
           if(G!==gameAtEnd)return;
           if(v==="rematch")startMatch(G.mode);else goMenu();
@@ -2979,9 +3114,13 @@ function checkBattleEnd(){
   var nextBattle=G.battle+1;
   afterScene(function(){
     netBattleChoice(G.players[winner].name+"が第"+G.battle+"戦を取った！",
-      "<p>スコア "+G.wins[0]+" - "+G.wins[1]+"。次は第"+nextBattle+"戦（HP"+BASE_HP[nextBattle-1]+"）。<br>"+
-      "負けた"+G.players[loser].name+"は手札3枚で、先攻・後攻を選べるよ。</p>",
-      [{label:"次の戦いへ",value:"next",cls:"primary"}],null,"battle-modal").then(function(){
+      "<p>スコア "+winStars(G.wins[0])+" - "+winStars(G.wins[1])
+      +"（"+G.wins[0]+" - "+G.wins[1]+"）。次は第"+nextBattle+"戦（HP"+baseHpAt(nextBattle)+"）。"
+      +((G.wins[0]===winsNeeded()-1||G.wins[1]===winsNeeded()-1)
+        ?"<br><b>マッチポイント！</b> 次を取れば勝ちだよ。":"")+"</p>"
+      +'<p class="comeback-note">巻き返しチャンス！ 負けた'+esc(G.players[loser].name)
+      +'は手札3枚で、先攻・後攻を選べるよ。</p>',
+      [{label:"すぐ次の戦いへ",value:"next",cls:"primary"}],null,"battle-modal").then(function(){
         if(G!==gameAtEnd)return;
         G.battle=nextBattle;
         var sizes=[2,2];sizes[loser]=3;
@@ -2989,8 +3128,8 @@ function checkBattleEnd(){
         if(G.players[loser].isCPU){
           chooseFirst=Promise.resolve(loser);
         }else{
-          chooseFirst=netChoice(loser,G.players[loser].name+"、どうする？",
-            "<p>手札3枚でスタート。先攻と後攻、どっちがいい？</p>"
+          chooseFirst=netChoice(loser,"巻き返しチャンス！ "+G.players[loser].name+"、どうする？",
+            '<p class="comeback-note">負けた側は手札3枚でスタート。先攻と後攻、どっちがいい？</p>'
             +(energyBonus(G.players[loser])?"<p>予備バッテリー装備中なので、先攻の最初のターンもエネルギー2（1+1）、後攻なら3で行動できるよ。</p>":"")
             +(pickBonus(G.players[loser])?"<p>欲張りアーム装備中なので拾う回数は2回。ただし先攻の最初のターンはエネルギー1なので、拾えるのは1回分だけだよ。</p>":""),
             [{label:"先攻でいく",value:loser,cls:"primary"},
@@ -3025,7 +3164,7 @@ function worstDiscardIndex(p){
   return worst;
 }
 /* ガラクタ回収: pick 1 card from either discard pile into your hand.
-   The recovered card stays in your deck for the rest of the BO3
+   The recovered card stays in your deck for the rest of the match
    (between battles hand+discard+deck are shuffled together), even
    when stolen from the opponent. ガラクタ回収 itself can never be
    chosen, so two copies cannot loop each other. Duplicates are
@@ -3838,7 +3977,10 @@ function fighterHTML(idx,side){
     return '<span class="chip sealed fit-name">'+cardIcon(x.id,"sm")+esc(DEFS[x.id].name)+'（裏向き）</span>';}).join("");
   var pend=p.pending.map(function(c){
     return '<span class="chip side cat-'+DEFS[c].grp+' fit-name">'+cardIcon(c,"sm")+esc(DEFS[c].name)+statBadges(c)+'（横向き）</span>';}).join("");
-  var stats="攻撃+"+atkBonus(p)+" ／ 軽減"+redBonus(p)
+  var nextPunch=2+atkBonus(p)+p.charge;
+  var stats='<span class="attack-total">攻撃合計 パンチ'+nextPunch+'</span>'
+    +"（装備+"+atkBonus(p)+(p.charge?"・やる気+"+p.charge:"")+"）"
+    +" ／ 軽減"+redBonus(p)
     +(pickBonus(p)?" ／ 拾う回数+1":"")+(energyBonus(p)?" ／ エネルギー+1":"");
   var counts='<div class="counts">'
     +'<span class="count">山札<b>'+p.deck.length+'</b></span>'
@@ -3848,18 +3990,25 @@ function fighterHTML(idx,side){
     +'<span class="count">手札<b>'+p.hand.length+'</b></span></div>';
   var defeated=G.battleOver&&(G.defeatedIdx===idx||G.defeatedIdx===2);
   var winner=G.battleOver&&G.celebrate&&G.winnerIdx===idx;
+  var lowHp=!G.battleOver&&p.hp<=2;
   return '<div class="fighter '+(side==="right"?"opp side-right":"me side-left")
     +(G.turn===idx&&!G.battleOver?" active":"")+(G.lastHit===idx?" hit":"")
+    +(lowHp?" low-hp":"")+(isMatchPoint(idx)?" match-point":"")
     +(defeated?" defeated":"")+(winner?" winner":"")+'">'
     +'<div class="robot-wrap'+(side==="right"?" flip":"")+'">'+robotSVG(p,side)
     +(defeated?'<span class="tears" aria-hidden="true"><i></i><i></i></span>':"")+'</div>'
     +'<div class="fighter-main"><div class="info"><div class="name">'+esc(p.name)
     +(G.firstPlayer===idx?'<span class="badge">先攻</span>':'<span class="badge second">後攻</span>')
     +(p.charge?'<span class="badge charge">やる気+'+p.charge+'</span>':"")
+    +'<span class="badge stars" title="勝ち星">'+winStars(G.wins[idx])+'</span>'
+    +(isMatchPoint(idx)?'<span class="badge matchpoint">マッチポイント</span>':"")
+    +(lowHp?'<span class="badge danger">'+(p.hp<=1?"あと1ダメージ！":"あと少し！")+'</span>':"")
     +'<span class="hp-num">HP '+Math.max(0,p.hp)+' / '+maxHp(p)+'</span></div>'
     +'<div class="hpbar'+(p.hp<=1?" low":"")+'"><i style="width:'+pct+'%"></i></div></div>'
     +'<div class="fighter-sub">'+counts
-    +(p.charge?'<span class="charge-banner">やる気！ 次の攻撃+'+p.charge+'</span>':"")
+    +(p.charge?'<span class="charge-banner">危険予告：やる気+'+p.charge
+      +' ／ <span class="next-punch">次のパンチ '+nextPunch+'ダメージ</span></span>'
+      :'<span class="meta"><span class="next-punch">次のパンチ '+nextPunch+'</span></span>')
     +'<span class="meta">'+stats+'</span></div>'
     +((eq||uneq||pend||sealedChips)?'<div class="chips">'+eq+uneq+pend+sealedChips+'</div>':"")
     +'</div></div>';
@@ -3991,8 +4140,13 @@ function refreshInfoViewer(){
 function renderLocal(){
   if(!G)return;
   var me=handIdx();
-  document.getElementById("tb-battle").textContent="第"+G.battle+"戦（HP"+BASE_HP[G.battle-1]+"）";
-  document.getElementById("tb-wins").textContent="勝ち数 "+G.wins[0]+" - "+G.wins[1];
+  document.getElementById("tb-battle").textContent=fmt().short+" 第"+G.battle+"戦（HP"+baseHpAt(G.battle)+"）";
+  var tbWins=document.getElementById("tb-wins");
+  tbWins.textContent="勝ち星 "+winStars(G.wins[0])+" - "+winStars(G.wins[1])
+    +((isMatchPoint(0)||isMatchPoint(1))?" マッチポイント！":"");
+  tbWins.className="pill"+((isMatchPoint(0)||isMatchPoint(1))?" match-point":"");
+  document.getElementById("supply-label").textContent=
+    "基本＋ランダムに"+fmt().marketTypes+"種類（タップで詳細）";
   document.getElementById("left").innerHTML=fighterHTML(0,"left");
   document.getElementById("right").innerHTML=fighterHTML(1,"right");
   document.querySelectorAll("[data-discard-view]").forEach(function(b){
@@ -4027,7 +4181,9 @@ function renderLocal(){
       +'<span class="stock-badge'+(it.stock<=0?" out":"")+'">在庫 '+it.stock+'</span>'
       +'<span class="pile-foot"><span class="mn">'+esc(d.name)+'</span>'+statBadges(it.id)+'</span></button>';
   });
-  document.getElementById("market").innerHTML=mkt;
+  var marketEl=document.getElementById("market");
+  marketEl.style.gridTemplateColumns="1.5fr repeat("+G.market.items.length+",minmax(0,1fr))";
+  marketEl.innerHTML=mkt;
   var basicBtn=document.getElementById("mkt-basic");
   if(basicBtn)basicBtn.onclick=function(){openBasicDetail();};
   document.querySelectorAll("[data-mkt]").forEach(function(b){
@@ -4064,9 +4220,14 @@ function renderLocal(){
   if(!p.hand.length){
     handEl.innerHTML='<div class="empty-hand">手札なし。ドローか拾うで補充しよう</div>';
   }else{
+    var oppP=G.players[1-me];
     handEl.innerHTML=p.hand.map(function(id,i){
       var d=DEFS[id];
       var cost=useCost(id);
+      var atkBase={punch:2,paper:1,cannon:3,boom:3,roulette:4,jet:2,watergun:2}[id];
+      var lethal=!!(myTurn&&!G.weakMode&&atkBase!=null&&!G.battleOver
+        &&G.energy>=cost
+        &&atkBase+atkBonus(p)+p.charge-redBonus(oppP)>=oppP.hp);
       var usable=myTurn&&(G.weakMode?G.energy>=1:(!d.shield&&id!=="garakuta"&&G.energy>=cost
         &&(id!=="recycle"||recycleTargets(me).length>0)));
       var plus=atkBonus(p)+p.charge;
@@ -4080,7 +4241,10 @@ function renderLocal(){
           +(p.charge?'<span class="stat-badge item">やる気+'+p.charge+'込み</span>':"")
           +'</span>'
         : statBadges(id);
-      return '<button class="hcard cat-'+d.grp+(weakPick?" weakpick":"")+(usable?" usable":" cant")+'" data-hand="'+i+'" aria-label="'+esc(d.name)+'">'
+      return '<button class="hcard cat-'+d.grp+(weakPick?" weakpick":"")+(usable?" usable":" cant")
+        +(lethal?" lethal":"")+'" data-hand="'+i+'" aria-label="'+esc(d.name)
+        +(lethal?"、ガードされなければ倒せる":"")+'">'
+        +(lethal?'<span class="lethal-badge">倒せる！</span>':"")
         +'<span class="hand-img" aria-hidden="true"><img src="'+cardImgSrc(id)+'" alt="" decoding="async"></span>'
         +'<span class="cn">'+esc(d.name)+'</span>'
         +'<span class="hand-foot">'+badges
@@ -4096,10 +4260,13 @@ function renderLocal(){
   var endBtn=document.getElementById("btn-end");
   drawBtn.disabled=!(myTurn&&G.energy>=1&&(p.deck.length||p.discard.length));
   weakBtn.disabled=!(myTurn&&G.energy>=1&&p.hand.length);
-  weakBtn.className=weakPick?"on":"";
+  var weakLethal=!!(myTurn&&!G.battleOver&&p.hand.length&&G.energy>=1
+    &&1+atkBonus(p)+p.charge-redBonus(G.players[1-me])>=G.players[1-me].hp);
+  weakBtn.className=(weakPick?"on":"")+(weakLethal?" lethal":"");
   drawBtn.innerHTML="ドロー "+energyUse(1);
   weakBtn.innerHTML=weakPick?"捨てるカードを選んで！"
-    :"ガラクタ投げ "+energyUse(1)+(myTurn&&p.charge?" やる気+"+p.charge:"");
+    :"ガラクタ投げ "+energyUse(1)+(myTurn&&p.charge?" やる気+"+p.charge:"")
+    +(weakLethal?" 倒せる！":"");
   endBtn.disabled=!myTurn;
   fitNames(document.getElementById("game"));
   refreshInfoViewer();
@@ -4209,7 +4376,7 @@ function openBasicDetail(){
   var body='<div class="detail-head"><span class="detail-icon">'+cardIcon("basic")+'</span>'
     +'<div class="detail-side"><div class="detail-name">基本セット</div>'
     +'<div><span class="cat-tag action">アクション</span> <span class="cat-tag guard">ガード</span> '+statBadges("basic")+'</div>'
-    +'<div class="detail-desc">下の3種から好きな2枚。または基本1枚＋場の0.5のカード1枚。基本を使わず、場の0.5同士（別種類2枚）でもOK。どれも合計拾うコスト1・エネルギー1・拾う回数1回分、横向きで次の自分のターンに手札へ。在庫は3セットを2人で共有（今は'+basicStockLeft()+'セット）。基本を使った拾い方で1セット減るよ。0.5同士なら減らないよ。</div></div></div>'
+    +'<div class="detail-desc">下の3種から好きな2枚。または基本1枚＋場の0.5のカード1枚。基本を使わず、場の0.5同士（別種類2枚）でもOK。どれも合計拾うコスト1・エネルギー1・拾う回数1回分、横向きで次の自分のターンに手札へ。在庫は'+fmt().basicStock+'セットを2人で共有（今は'+basicStockLeft()+'セット）。基本を使った拾い方で1セット減るよ。0.5同士なら減らないよ。</div></div></div>'
     +'<div class="detail-rows">'+BASIC.map(function(id){
         var d=DEFS[id];
         return '<div class="row cat-'+d.grp+'">'+cardIcon(id)
@@ -4278,7 +4445,7 @@ function openHandDetail(handIndex){
 }
 function openBasicPicker(preselectWeakId,onBack){
   /* 合計拾うコスト1になる2枚を選ぶ：基本2枚／基本1枚＋0.5／0.5同士（別種類）。
-     どれもエネルギー1・拾う回数1回分。在庫は3セットを2人で共有し、
+     どれもエネルギー1・拾う回数1回分。在庫は形式ごとにセットを2人で共有し、
      基本を使った拾い方で1セット減る（0.5同士なら減らない）。 */
   if(!isHumanTurn()||!canPick(1))return;
   if(!basicComboAvailable())return;
@@ -4379,7 +4546,7 @@ function showInfo(title,html,cls,viewer){
   document.getElementById("info-close").onclick=close;
   document.getElementById("info-back").onclick=close;
 }
-var RULES_HTML =
+function rulesHTML(){var f=fmt();return (
   '<p>はじめてなら、まずチュートリアルがおすすめ。ここは対戦中の確認用だよ。</p>'
   +'<div class="rule-h">カードの分類（4つ）</div><ul>'
   +'<li><span class="cat-tag action">アクション</span> ロボパンチ・ねじ巻き（やる気+1）・充電（やる気+2）・紙ヒコーキ・ばくはつ・ポンコツルーレット（0〜4ダメージ、各1/5）・ビーム・ジェットヒコーキ（2ダメージ＋1ドロー）・水鉄砲（2ダメージ。相手の手札をランダムで1枚か、横向きカード1枚を選んで、裏向きにして次の相手ターン使えなくする）。自分のターンに使って攻撃したりやる気をためたりするカード。「充電」とビーム・ジェットヒコーキ・水鉄砲はアクションだけど拾うコストは1（使うエネルギーは他のカードと同じ1）。紙ヒコーキは1ダメージ＋1ドロー、ビームは3ダメージ、ばくはつは相手に3ダメージ、ポンコツルーレットは0〜4ダメージ、ジェットヒコーキは2ダメージ＋1ドロー（ガードされても1ドロー）、水鉄砲は2ダメージ。相手の手札をランダムで1枚か、横向きカード1枚を選んで、裏向きにして次の相手ターン使えなくする（未装着パーツは除く。ガードされても裏向きは入る。裏向きのカードは次の相手ターン使えず、ガードにもガラクタ投げの弾にもできず、そのターン終了で手札に戻る）。攻撃力装備・やる気のプラスは、全部の攻撃に乗る（やる気は消費される。ばくはつの自分への1ダメージには乗らない）。</li>'
@@ -4387,10 +4554,10 @@ var RULES_HTML =
   +'<li><span class="cat-tag item">アイテム</span> ガムテープ修理（HP2回復＋1ドロー）・ガラクタ箱（2ドロー＋やる気+1）・ガラクタ整理（2ドローしてから手札1枚を捨て、エネルギー+1）・お買い物袋（拾う回数+1＋やる気+1）・応援（エネルギー+2）・ガラクタ押し付け（相手の山札の一番上に効果なしカード「ガラクタ」を置く）・ガラクタ回収（自分か相手の捨て札から好きなカード1枚を選んで手札に加える）。回復・ドロー・手札入れ替え・拾う回数・エネルギーアップ・押し付け・回収の道具。</li>'
   +'<li><span class="cat-tag parts">パーツ</span> 段ボールボディ（最大HP+1・付けた時HP1回復）・バネアーム・冷蔵庫ボディ・ロケットパンチ・鋼鉄装甲・予備バッテリー（拾うコスト1・付けるエネルギー2・付いている間、毎ターンエネルギー+1）・欲張りアーム（付けるエネルギー0・付いている間、拾う回数+1）。拾ってから付ける装備。</li></ul>'
   +'<div class="rule-h">勝ち方</div><ul>'
-  +'<li>BO3（3戦して先に2勝）。HPは1戦目3 → 2戦目3 → 3戦目4。</li>'
-  +'<li>最初は2人とも、初期デッキ5枚（ロボパンチ2・なべぶたシールド2・ねじ巻き1）から手札2枚。場は基本セット＋全25種からランダムに5種類で、試合ごとに変わる。</li>'
+  +'<li>'+f.label+'（先に'+f.winsNeeded+'勝）。HPは'+f.baseHp.map(function(h,i){return (i+1)+'戦目'+h;}).join(' → ')+'。</li>'
+  +'<li>最初は2人とも、初期デッキ5枚（ロボパンチ2・なべぶたシールド2・ねじ巻き1）から手札2枚。場は基本セット＋全25種からランダムに'+f.marketTypes+'種類で、試合ごとに変わる。</li>'
   +'<li>戦いの合間にHPは全回復。装備とデッキは引き継ぐ。負けた方の未装着装備は散らかって場の在庫に戻る（対戦画面の「散らかる」ボタンでOFFにもできる）。</li>'
-  +'<li>1戦目の先攻はランダム。2・3戦目は負けた方が手札3枚で先攻・後攻を選べる（勝った方は2枚）。</li></ul>'
+  +'<li>1戦目の先攻はランダム。2戦目以降は負けた方が手札3枚で先攻・後攻を選べる（勝った方は2枚）。</li></ul>'
   +'<div class="rule-h">ターン</div><ul>'
   +'<li>自分のターンではエネルギー2まで行動できる（先攻の最初のターンだけエネルギー1）。予備バッテリーを付けている間は毎ターン+1で通常3（先攻の最初のターンは1+1=2）。ただし付けたターン自体は増えず、次の自分のターンから。残りエネルギーは手札の上の電池マークと「残り○/3」で分かる。</li>'
   +'<li>カードを引く／ガラクタ投げ（手札1枚捨てて1ダメージ）／手札のカードを使う、は各エネルギー1（お買い物袋・ガラクタ押し付け・ガラクタ回収だけエネルギー0）。応援はエネルギー1で使ってそのターンエネルギー+2（実質もう1行動できる）。ガラクタ整理はエネルギー1で使って2ドローし、手札1枚を捨てたらそのターンエネルギー+1（実質エネルギー±0で手札入れ替え）。ガラクタ回収はエネルギー0で、自分か相手の捨て札から好きなカード1枚を選んで手札に加える（ガラクタ回収自体は選べず、選んだカードは自分のデッキに残り続ける。どちらの捨て札にも選べるカードがなければ使えない）。拾う以外は同じ行動を2回してもOK。</li>'
@@ -4398,18 +4565,18 @@ var RULES_HTML =
   +'<li>拾うのは1ターン1回まで（お買い物袋を使ったターンは2回。お買い物袋はやる気+1も付く。欲張りアームを付けている間は毎ターン2回で、お買い物袋と合わせると3回）。0.5同士の組み合わせも拾う回数1回分。拾うたびエネルギーは使うので、エネルギー2のままで2回拾うと攻撃もドローもできない。</li>'
   +'<li>手札は残したまま次ターンへ。手札上限なし。山札が切れたら捨て札をシャッフル。</li></ul>'
   +'<div class="rule-h">拾う</div><ul>'
-  +'<li>カード左上の数字が拾うコスト。基本セット（常設・在庫3セットを2人で共有）：ロボパンチ・なべぶたシールド・ねじ巻きの3種から好きな2枚（同じカード2枚もOK）で合計拾うコスト1（エネルギー1）。基本を使った拾い方で共有在庫が1セット減る。横向きで置き、次の自分のターンに手札へ。</li>'
-  +'<li>ランダムに5種類（全25種から）を2人で共有。在庫は全種各2。</li>'
+  +'<li>カード左上の数字が拾うコスト。基本セット（常設・在庫'+f.basicStock+'セットを2人で共有）：ロボパンチ・なべぶたシールド・ねじ巻きの3種から好きな2枚（同じカード2枚もOK）で合計拾うコスト1（エネルギー1）。基本を使った拾い方で共有在庫が1セット減る。横向きで置き、次の自分のターンに手札へ。</li>'
+  +'<li>ランダムに'+f.marketTypes+'種類（全25種から）を2人で共有。在庫は全種各'+f.stockEach+'。</li>'
   +'<li>紙ヒコーキ・ばくはつ・ポンコツルーレット・お買い物袋・ガラクタ押し付けは拾うコスト0.5。拾い方は「基本2枚」「基本1枚＋場に出ている0.5のカード1枚」「0.5のカード同士（別種類2枚）」のどれかで、合計拾うコスト1（エネルギー1・拾う回数1回分）。同じ種類の0.5を2枚は拾えず、0.5のカードだけ単独でも拾えない。基本1枚＋0.5でも基本セットの共有在庫が1セット減る。0.5同士なら基本の在庫は減らない。横向きで次の自分のターンに手札へ。</li>'
   +'<li>ばくはつは相手に3＋攻撃力装備＋やる気分のダメージ（シールド・装甲で軽減でき、やる気は消費される）。自分への1ダメージにはプラスが乗らず、相手がシールドで守っても必ず受け、自分のシールド・鋼鉄装甲でも軽減できない。</li>'
   +'<li>場から拾ったアクション・ガード・アイテムも横向きで次の自分のターンから。使ったら捨て札に入ってデッキに残る。</li></ul>'
   +'<div class="rule-h parts">パーツ（装備）</div><ul>'
   +'<li>軽い装備は拾うコスト1＋付けるエネルギー1（欲張りアームだけ付けるエネルギー0で、拾ったそのターンから拾う回数+1）。予備バッテリーは拾うコスト1＋付けるエネルギー2（通常は拾ったターンには付け切れず、次のターンにエネルギー全部を使って付ける）。重い装備は拾うコスト2・付けるエネルギー2（予備バッテリーでエネルギー3の時を除き、それぞれそのターンのエネルギー全部）。</li>'
   +'<li>攻撃・HP・軽減・エネルギーは各1個まで。付け替えで上位に更新できる。エネルギー枠は予備バッテリーと欲張りアームのどちらか1個まで。予備バッテリーは付けるエネルギー2で、付いている間、毎ターンエネルギー+1する（通常2→3）。付けたターン自体は増えず、次の自分のターンから。装着したまま次の戦いに入った場合は、その戦いの最初のターンから+1（先攻なら1+1=2、後攻なら3）。欲張りアームは付けるエネルギー0で、付いている間、拾う回数+1する（通常1回→2回）。付けたターンから効く。アームからバッテリーへ付け替えると、そのターンの拾える回数は1回分減る。</li>'
-  +'<li>HP装備は付けた瞬間に差分だけ回復。段ボールボディは最大HP+1で、付けた時HP1回復する。冷蔵庫ボディは最大HP+2で、付けた時HP2回復する。HP枠は1個までで段ボールボディと冷蔵庫ボディは同時には付けられず、付け替えでは差分だけ回復する（段ボール→冷蔵庫はHP1回復）。現在HPが最大HPを超えることはなく、最大HP6になるのは基礎HP4の第3戦で冷蔵庫ボディを付けた時だけ。攻撃力装備・やる気のプラスは、全部の攻撃に乗る（ガラクタ投げ含む。ばくはつの自分への1ダメージには乗らない）。</li>'
+  +'<li>HP装備は付けた瞬間に差分だけ回復。段ボールボディは最大HP+1で、付けた時HP1回復する。冷蔵庫ボディは最大HP+2で、付けた時HP2回復する。HP枠は1個までで段ボールボディと冷蔵庫ボディは同時には付けられず、付け替えでは差分だけ回復する（段ボール→冷蔵庫はHP1回復）。現在HPが最大HPを超えることはなく、最大HP6になるのは基礎HP4の戦いで冷蔵庫ボディを付けた時だけ。攻撃力装備・やる気のプラスは、全部の攻撃に乗る（ガラクタ投げ含む。ばくはつの自分への1ダメージには乗らない）。</li>'
   +'<li>シールドは相手の攻撃を見てから反応で1枚まで（エネルギー消費なし）。常時軽減と重なる。トランポリンシールドは1軽減に加えて、攻撃してきた相手に1ダメージを跳ね返す（トランポリンのダメージはシールド・装甲で軽減できず、自分が倒れても入るので相打ちもあり得る）。マジックハンドシールドは1軽減に加えて、守った攻撃カードを相手の捨て札から盗んで自分の手札に入れる（ガラクタ投げは盗めない。そのアタックで倒れても、盗んだカードはデッキに残って次の戦いで使える）。ガラクタシールドは1軽減に加えて、攻撃してきた相手の山札の一番上に効果なしカード「ガラクタ」1枚を置く（そのアタックで倒れても置かれ、相手のデッキに残り続ける）。水鉄砲は相手の手札をランダムで1枚か、横向きカード1枚を選んで裏向きにし（未装着パーツは除く）、裏向きのカードは次の相手ターン使えず、ガードにもガラクタ投げの弾にもできず、そのターン終了で手札に戻る。ガラクタ押し付けで置かれた「ガラクタ」は効果なしで、引いても手札に残るだけ（ガラクタ投げの弾にはできる）。捨てても次の戦いでもデッキに残り続ける。</li>'
   +'<li>やる気（ねじ巻き+1・充電カード+2・ガラクタ箱+1・お買い物袋+1）は次の攻撃に合計分を足す。攻撃しなければターンをまたいで残り、重ねがけもできる。攻撃で使うとやる気は0に戻る。やる気は攻撃専用で、ガード・装甲の軽減には乗らない（守りは強くならない）。やる気がある間はロボットの下に「やる気！ 次の攻撃+N」と出る。</li>'
-  +'<li>ばくはつなどで両者同時に倒れたら引き分けで同じ戦いをやり直し（未装着パーツは散らからない）。</li></ul>';
+  +'<li>ばくはつなどで両者同時に倒れたら引き分けで同じ戦いをやり直し（未装着パーツは散らからない）。</li></ul>');}
 /* every card currently in play: market candidates with stock, plus each
    player's equipped / unequipped / sideways (pending) cards and their
    discard pile (使い終わったカード, public). Hand and deck contents
@@ -4426,7 +4593,7 @@ function fieldHTML(){
       +'<span class="cmeta">'+esc(meta)+'</span>'
       +'<span class="cdesc">'+esc(d.desc)+'</span></span></div>';
   }
-  var h='<div class="rule-h">拾えるカード（基本セット＋ランダムに5種類）</div><div class="clist">'
+  var h='<div class="rule-h">拾えるカード（基本セット＋ランダムに'+fmt().marketTypes+'種類）</div><div class="clist">'
     +'<div class="row basic'+(basicStockLeft()<=0?" soldout":"")+'">'
     +cardIcon("basic")
     +'<span class="row-main"><b class="name-row"><span class="pick-cost">1</span>'
@@ -4434,7 +4601,7 @@ function fieldHTML(){
     +'<span class="cat-tag action">アクション</span> <span class="cat-tag guard">ガード</span></b>'
     +statBadges("basic")
     +'<span class="cmeta">'+(basicStockLeft()>0?basicStockLabel()+"・2人で共有":"在庫切れ")+'</span>'
-    +'<span class="cdesc">基本3種（パンチ2／シールド1軽減／ねじ巻きでやる気+1）から2枚、基本1枚＋0.5のカード1枚、または0.5同士（別種類2枚）。在庫は3セットを2人で共有し、基本を使った拾い方で1セット減る（0.5同士なら減らない）。横向きで次の自分のターンに手札へ。</span></span></div>'
+    +'<span class="cdesc">基本3種（パンチ2／シールド1軽減／ねじ巻きでやる気+1）から2枚、基本1枚＋0.5のカード1枚、または0.5同士（別種類2枚）。在庫は'+fmt().basicStock+'セットを2人で共有し、基本を使った拾い方で1セット減る（0.5同士なら減らない）。横向きで次の自分のターンに手札へ。</span></span></div>'
     +G.market.items.map(function(it){
       var d=DEFS[it.id];
       var meta=(it.stock>0?"在庫 "+it.stock:"在庫切れ")
@@ -4471,7 +4638,7 @@ function cardsHTML(){
   function where(id){
     if(BASIC.indexOf(id)>=0)return "基本セット";
     if(id==="garakuta")return "押し付け専用";
-    return "ランダムに5種類";
+    return "ランダムに"+fmt().marketTypes+"種類";
   }
   function pickCost(id){
     if(BASIC.indexOf(id)>=0)return "0.5";
@@ -4499,12 +4666,13 @@ function cardsHTML(){
   var notes={
     action:"自分のターンにエネルギー1で使う。「充電」（やる気+2）とビーム・ジェットヒコーキ（2ダメージ＋1ドロー。ガードされても1ドロー）・水鉄砲（2ダメージ。相手の手札をランダムで1枚か、横向きカード1枚を選んで、裏向きにして次の相手ターン使えなくする。未装着パーツは除く。ガードされても裏向きは入り、裏向きのカードは次の相手ターン使えずガードもガラクタ投げの弾も不可、そのターン終了で手札に戻る）は拾うコスト1、紙ヒコーキ・ばくはつ・ポンコツルーレットは拾うコスト0.5（基本1枚か別の0.5カード1枚と合わせて合計拾うコスト1。同じ種類の0.5同士はダメ）。ばくはつは相手3ダメージ（シールド可）・自分1ダメージ（軽減不可）。攻撃カード全部（紙ヒコーキ・ビーム・ジェットヒコーキ・水鉄砲・ばくはつの相手へのダメージ・ポンコツルーレット含む）にはやる気・攻撃力装備のプラスも乗る（やる気は消費され、ばくはつの自分への1ダメージには乗らない）。",
     guard:"相手の攻撃への反応専用。1回の攻撃に1枚まで、エネルギー消費なし。トランポリンシールドは拾うコスト1で、1軽減＋攻撃してきた相手に1ダメージ（トランポリンのダメージは軽減できない）。マジックハンドシールドも拾うコスト1で、1軽減＋守った攻撃カードを相手の捨て札から盗んで自分の手札に入れる（ガラクタ投げは盗めない。そのアタックで倒れてもデッキに残る）。ガラクタシールドも拾うコスト1で、1軽減＋攻撃してきた相手の山札の一番上に効果なしカード「ガラクタ」1枚を置く（そのアタックで倒れても置かれ、相手のデッキに残り続ける）。",
-    item:"場から拾って横向き、次の自分のターンから使える（基本はエネルギー1）。お買い物袋とガラクタ押し付けは拾うコスト0.5（基本1枚か別の0.5カード1枚と合わせて合計拾うコスト1。同じ種類の0.5同士はダメ）で、エネルギー0で使える。お買い物袋は拾う回数+1＋やる気+1、ガラクタ押し付けは相手の山札の一番上に効果なしカード「ガラクタ」1枚を置く（ガラクタは引いても手札に残るだけで、ガラクタ投げの弾にはできる。BO3を通して相手のデッキに残る）。ガラクタ回収は拾うコスト1でエネルギー0で使え、自分か相手の捨て札から好きなカード1枚を選んで手札に加える（ガラクタ回収自体は選べず、選んだカードは自分のデッキに残り続ける。回収先がなければ使えない）。応援はエネルギー1で使ってそのターンエネルギー+2（実質もう1行動できる）。ガラクタ整理はエネルギー1で使って2ドローし、引いた後の手札から1枚捨てたらそのターンエネルギー+1（実質エネルギー±0）。",
+    item:"場から拾って横向き、次の自分のターンから使える（基本はエネルギー1）。お買い物袋とガラクタ押し付けは拾うコスト0.5（基本1枚か別の0.5カード1枚と合わせて合計拾うコスト1。同じ種類の0.5同士はダメ）で、エネルギー0で使える。お買い物袋は拾う回数+1＋やる気+1、ガラクタ押し付けは相手の山札の一番上に効果なしカード「ガラクタ」1枚を置く（ガラクタは引いても手札に残るだけで、ガラクタ投げの弾にはできる。対戦を通して相手のデッキに残る）。ガラクタ回収は拾うコスト1でエネルギー0で使え、自分か相手の捨て札から好きなカード1枚を選んで手札に加える（ガラクタ回収自体は選べず、選んだカードは自分のデッキに残り続ける。回収先がなければ使えない）。応援はエネルギー1で使ってそのターンエネルギー+2（実質もう1行動できる）。ガラクタ整理はエネルギー1で使って2ドローし、引いた後の手札から1枚捨てたらそのターンエネルギー+1（実質エネルギー±0）。",
     parts:"場から拾って未装着に置き、付けるエネルギーを使って装備する。攻撃・HP・軽減・エネルギーは各1個まで。段ボールボディは最大HP+1で、付けた時HP1回復する。エネルギー枠は予備バッテリーと欲張りアームのどちらか1個まで。予備バッテリーは拾うコスト1・付けるエネルギー2で、付いている間、毎ターンエネルギー+1（通常2→3。付けたターン自体は増えず、次の自分のターンから）。欲張りアームは付けるエネルギー0で、付いている間、拾う回数+1（通常1回→2回。付けたターンから。拾うたびエネルギーは使う）。"
   };
+  var f=fmt();
   var h='<p>初期デッキ5枚はロボパンチ×2・なべぶたシールド×2・ねじ巻き×1。'
-    +'基本セット（常設・在庫3セットを2人で共有）はロボパンチ・なべぶたシールド・ねじ巻きの3種から選ぶ。基本を使った拾い方で共有在庫が1セット減る（0.5同士なら減らない）。'
-    +'それ以外は全25種からランダムに5種類が場に出る（在庫は全種各2）。</p>';
+    +'基本セット（常設・在庫'+f.basicStock+'セットを2人で共有）はロボパンチ・なべぶたシールド・ねじ巻きの3種から選ぶ。基本を使った拾い方で共有在庫が1セット減る（0.5同士なら減らない）。'
+    +'それ以外は全25種からランダムに'+f.marketTypes+'種類が場に出る（在庫は全種各'+f.stockEach+'）。</p>';
   GROUP_ORDER.forEach(function(g){
     h+='<div class="rule-h '+g+'">'+GROUP_NAME[g]+'</div><p>'+notes[g]+'</p><div class="card-gallery">'
       +Object.keys(DEFS).filter(function(id){return DEFS[id].grp===g;}).map(row).join("")+"</div>";
@@ -4735,7 +4903,7 @@ function startTutorial(){
     {id:"atk1",stock:2},{id:"bigcharge",stock:2},{id:"cannon",stock:2},
     {id:"hp1",stock:1},{id:"paper",stock:2}
   ];
-  G={mode:"cpu",players:[p0,p1],wins:[0,0],battle:1,turn:0,energy:1,
+  G={mode:"cpu",format:"bo3",players:[p0,p1],wins:[0,0],battle:1,turn:0,energy:1,
      picksUsed:0,pickLimit:1,turnCount:0,firstPlayer:0,battleOver:false,
      weakMode:false,busy:false,log:[],lastHit:-1,winnerIdx:-1,defeatedIdx:-1,celebrate:false,
      market:{basicStock:BASIC_STOCK,items:items}};
@@ -4981,14 +5149,29 @@ function startTutorial(){
 }
 
 /* ================= wiring ================= */
+function renderFormatSetting(){
+  ["bo3","bo5"].forEach(function(k){
+    var b=document.getElementById("fmt-"+k);
+    if(b){b.classList.toggle("sel",matchFormat===k);
+      b.setAttribute("aria-pressed",matchFormat===k?"true":"false");}
+  });
+}
+["bo3","bo5"].forEach(function(k){
+  document.getElementById("fmt-"+k).onclick=function(){
+    matchFormat=k;
+    try{localStorage.setItem("robot-format",k);}catch(e){}
+    renderFormatSetting();se("click");
+  };
+});
+renderFormatSetting();
 document.getElementById("btn-cpu").onclick=function(){startMatch("cpu");};
 document.getElementById("btn-online").onclick=function(){netShowLobby();};
 document.getElementById("btn-tutorial").onclick=function(){startTutorial();};
 document.getElementById("tut-back").onclick=function(){tutBack();};
 document.getElementById("tut-quit").onclick=function(){tutQuit();};
 document.getElementById("btn-duo").onclick=function(){startMatch("duo");};
-document.getElementById("btn-rules").onclick=function(){showInfo("ルール説明",RULES_HTML);};
-document.getElementById("btn-rules2").onclick=function(){showInfo("ルール説明",RULES_HTML);};
+document.getElementById("btn-rules").onclick=function(){showInfo("ルール説明",rulesHTML());};
+document.getElementById("btn-rules2").onclick=function(){showInfo("ルール説明",rulesHTML());};
 document.getElementById("btn-cards").onclick=function(){showInfo("カード一覧",cardsHTML());};
 
 /* ================= PWA（ホーム画面に追加） =================
@@ -5397,7 +5580,7 @@ function netPendingPicker(playerIdx){
   return netRemotePicker(html,"pending").then(function(i){return +i;});
 }
 /* ---- fx sync (host -> guest) ---- */
-["fxAttack","fxNum","fxPop","fxResult","fxShield","fxDefeat","fxGlow"].forEach(function(name){
+["fxAttack","fxNum","fxPop","fxResult","fxShield","fxDefeat","fxGlow","fxBigHit"].forEach(function(name){
   var orig=window[name];
   if(typeof orig!=="function")return;
   window[name]=function(){
@@ -5426,6 +5609,7 @@ function netShowLobby(){
     +'<h2>オンライン対戦</h2></div>'
     +'<div class="modal-body">'
     +'<p>別々の端末で対戦できるよ。知らない相手と当たるランダムマッチと、コードを伝えて入るルーム対戦があるよ。</p>'
+    +'<p class="comeback-note">対戦形式は部屋を作る側の設定（今のあなたの設定：'+FORMATS[matchFormat].label+'）で始まるよ。ゲストで入る場合は、相手の設定に合わせて始まるよ。</p>'
     +'<p><label>名前 <input id="net-name" maxlength="12" value="'+esc(savedName)+'" placeholder="名前（省略可）" style="font-size:1.1em;padding:.3em;width:60%"></label></p>'
     +'<div class="mbtns"><button class="primary" id="net-random">ランダムマッチ（相手を探す）</button></div>'
     +'<p style="margin-top:1em">友だちと対戦する場合はこちら。片方がルームを作ってコードを伝え、もう片方がコードを入れて入る形。</p>'
@@ -5580,6 +5764,7 @@ function netEnterRoom(d,closeLobby,opts){
     m2.innerHTML='<div class="modal-head"><h2>ランダムマッチ</h2></div>'
       +'<div class="modal-body"><p style="font-size:1.3em;text-align:center">相手が見つかったよ！</p>'
       +'<p style="text-align:center">対戦開始を待ってるよ…</p>'
+    +'<p>対戦形式は部屋を作る側の設定で始まるよ（開始画面に表示されるよ）。</p>'
       +'</div><div class="mbtns"><button id="net-wait-cancel">やめる</button></div>';
     document.getElementById("overlay").style.display="flex";
     document.getElementById("net-wait-cancel").onclick=function(){
@@ -5591,6 +5776,7 @@ function netEnterRoom(d,closeLobby,opts){
     m.innerHTML='<div class="modal-head"><h2>ルームコード</h2></div>'
       +'<div class="modal-body"><p style="font-size:2.2em;text-align:center;letter-spacing:.15em"><b>'+esc(d.code)+'</b></p>'
       +'<p>このコードを相手に伝えて、「オンライン対戦」からコードで入ってもらってね。相手が入ったら自動で対戦が始まるよ。</p>'
+    +'<p class="comeback-note">対戦形式：'+FORMATS[matchFormat].label+'（あなたの設定で始まるよ）</p>'
       +'<p>リンクを送る場合：<br><span style="word-break:break-all">'+esc(location.origin+location.pathname+"?room="+d.code)+'</span></p>'
       +'</div><div class="mbtns"><button id="net-wait-cancel">やめる</button></div>';
     document.getElementById("overlay").style.display="flex";
@@ -5702,12 +5888,13 @@ function netOnMsg(msg){
         &&NET.lastTurnOrderKey!==orderKey){
         NET.lastTurnOrderKey=orderKey;
         /* 第1戦の最初だけ、ホストと同じ順で
-           ランダム5種類 -> 試合開始！／先攻！・後攻！ と見せる。 */
+           ランダムな種類 -> 試合開始！／先攻！・後攻！ と見せる。
+           形式（BO3/BO5）はホストの状態 G.format で届く。 */
         var marketKey=G.matchId||"";
         var firstPlayer=G.firstPlayer,battle=G.battle;
         var showMarket=battle===1&&marketKey&&NET.lastMarketKey!==marketKey;
         if(showMarket)NET.lastMarketKey=marketKey;
-        var marketMs=showMarket?MARKET_REVEAL_MS:0;
+        var marketMs=showMarket?marketRevealMs():0;
         if(showMarket)fxMarketReveal(G.market.items);
         setTimeout(function(){fxTurnOrder(firstPlayer,battle);},marketMs);
       }
