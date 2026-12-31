@@ -174,6 +174,15 @@ try {
     html.includes("fx-splash") && html.includes("function fxShakeGame(") &&
     html.includes(".fighter.active .robot-wrap.lunge-r") &&
     html.includes('["fxAttack","fxNum","fxPop","fxResult","fxShield","fxDefeat","fxGlow","fxBigHit"]'));
+  check("ロボパンチだけ弱そうな演出（短い突進・小さい衝撃・少ない火花）",
+    html.includes("弱そうなポンコツパンチ") &&
+    html.includes("var reach=(d.x-a.x)*0.5") &&
+    html.includes('fxImpact(d.x-dir*18,d.y-12,64,"#ffd23f",true)') &&
+    html.includes("fx-ring-weak") && html.includes("fx-spark-weak") &&
+    html.includes("translateX(15px)") &&
+    /* 他の攻撃の衝撃サイズは従来通り */
+    html.includes('fxImpact(d.x,d.y-14,132,"#fff3a6")') &&
+    html.includes('fxImpact(d.x,d.y-12,190,"#f08a24")'));
   check("最新ルール文言（欲張りアーム0/水鉄砲裏向き/予備バッテリー2）",
     html.includes("欲張りアーム") && html.includes("裏向き") && html.includes("付けるエネルギー2"));
   const img = await fetch(base + "/assets/cards/watergun.webp");
